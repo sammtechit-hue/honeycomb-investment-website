@@ -224,7 +224,6 @@ export class MonthlyProfitLedgerService {
         const setcycleday = settings.setcycleday ??
             this.config.get('CYCLE_DAY', { infer: true }) ?? 11;
 
-
         if (today.getUTCDate() !== setcycleday) {
             this.logger.warn(
                 `Profit cycle job should run on the ${setcycleday}th (got ${today.getUTCDate()}th) — continuing anyway`,
@@ -256,6 +255,7 @@ export class MonthlyProfitLedgerService {
                 investmentPeriodMonths: true,
                 rate: true,
                 projectId: true,
+                investor: { select: { fullname: true } },   // <-- new
             },
         });
 
@@ -303,11 +303,15 @@ export class MonthlyProfitLedgerService {
         const projectsMissingRate = new Set<string>();
 
         let skipped = 0;
-    
+
         const countingDelayDays =
             settings.countingStartAfterDays ??
             this.config.get('COUNTING_START_AFTER_DAYS', { infer: true }) ?? 10;
 
+        // Investments whose final cycle is the next one.
+        const endingSoon: { id: string; investorName: string; endDate: Date }[] = [];
+        // Next cycle runs from `today` for one month, e.g. Oct 11 -> Nov 10.
+        const nextCycleEnd = addDays(addMonths(today, 1), -1);
 
         for (const inv of investments) {
             if (!inv.investmentDate) {
@@ -348,6 +352,18 @@ export class MonthlyProfitLedgerService {
                 continue;
             }
 
+            // Final cycle is the next one -> warn the admins one cycle ahead.
+            if (
+                investmentEnd.getTime() > cycleEnd.getTime() &&
+                investmentEnd.getTime() <= nextCycleEnd.getTime()
+            ) {
+                endingSoon.push({
+                    id: inv.id,
+                    investorName: inv.investor.fullname,
+                    endDate: investmentEnd,
+                });
+            }
+
             // NEW: last cycle is clamped to the investment end date.
             const effectiveCycleEnd =
                 investmentEnd.getTime() < cycleEnd.getTime() ? investmentEnd : cycleEnd;
@@ -370,7 +386,7 @@ export class MonthlyProfitLedgerService {
 
 
             //  NEW: if cycle end is investment End date and daycount is less than 10, that investment will be skipped.
-            if ((investmentEnd.getTime() < cycleEnd.getTime()) && (daysCounted < 10)){
+            if ((investmentEnd.getTime() < cycleEnd.getTime()) && (daysCounted < 10)) {
                 skipped++;
                 continue;
             }
@@ -439,10 +455,23 @@ export class MonthlyProfitLedgerService {
         // transaction so a run leaves either all of its bookkeeping or none.
         let created = 0;
 
-        if (candidates.length > 0 || projectsMissingRate.size > 0) {
+        
+        if (
+            candidates.length > 0 ||
+            projectsMissingRate.size > 0 ||
+            endingSoon.length > 0
+        ) {
             created = await this.prisma.$transaction(async (tx) => {
                 let count = 0;
 
+                // ====================================================================
+                // CREATE MONTHLY PROFIT LEDGER ENTRIES AND NOTIFY ADMINS
+                // If there are eligible investment records, create their monthly
+                // profit ledger entries in bulk.
+                // skipDuplicates prevents duplicate ledger entries during re-runs.
+                // After creation, send one summary notification to admins containing
+                // the number of successfully created entries and skipped records.
+                // ====================================================================
                 if (candidates.length > 0) {
                     const result = await tx.monthlyProfitLedger.createMany({
                         data: candidates,
@@ -462,6 +491,14 @@ export class MonthlyProfitLedgerService {
                     });
                 }
 
+                // ====================================================================
+                // NOTIFY ADMINS ABOUT PROJECTS MISSING AN ACTIVE MONTHLY RATE
+                // If any projects do not have an active monthly rate for the required
+                // rate month, prepare their project names and create an admin
+                // notification.
+                // This notification helps admins identify projects whose investments
+                // could not receive profit ledger entries because of missing rates.
+                // ====================================================================
                 if (projectsMissingRate.size > 0) {
                     const projectNames =
                         missingRateProjectNames.length > 0
@@ -478,6 +515,57 @@ export class MonthlyProfitLedgerService {
                     });
                 }
 
+                // ====================================================================
+                // NOTIFY ADMINS ABOUT INVESTMENTS APPROACHING THEIR END DATE
+                // If any investments are approaching their ending date, first check
+                // whether an investment-ending notification already exists for them.
+                // This prevents duplicate notifications when the same daily job runs
+                // multiple times on the same day.
+                // Only investments that have not already been notified will receive
+                // a new admin notification.
+                // ====================================================================
+                if (endingSoon.length > 0) {
+                    // A same-day re-run must not notify twice for the same investment.
+                    const alreadyNotified = await tx.adminNotification.findMany({
+                        where: {
+                            type: 'investment_ending' as AdminNotificationType,
+                            referenceId: { in: endingSoon.map((e) => e.id) },
+                        },
+                        select: { referenceId: true },
+                    });
+
+                    const notifiedIds = new Set(
+                        alreadyNotified.map((n) => n.referenceId),
+                    );
+
+                    // ================================================================
+                    // FILTER OUT INVESTMENTS THAT HAVE ALREADY BEEN NOTIFIED
+                    // Keep only investments whose IDs are not present in the existing
+                    // notification records, so each investment is notified only once.
+                    // ================================================================
+                    const toNotify = endingSoon.filter(
+                        (e) => !notifiedIds.has(e.id),
+                    );
+
+                    // ================================================================
+                    // CREATE NOTIFICATIONS FOR INVESTMENTS NOT PREVIOUSLY NOTIFIED
+                    // If there are any remaining investments after filtering, create
+                    // their notifications in bulk using createMany.
+                    // ================================================================
+                    if (toNotify.length > 0) {
+                        await tx.adminNotification.createMany({
+                            data: toNotify.map((e) => ({
+                                type: 'investment_ending' as AdminNotificationType,
+                                referenceId: e.id,
+                                message: `Investment of ${e.investorName} ends on ${fmt(e.endDate)}. The next cycle is its final one.`.slice(0, 500),
+                                isRead: false,
+                                clickLink: '/admin/investment',
+                            })),
+                        });
+                    }
+                }
+
+                // Return the number of newly created monthly profit ledger entries.
                 return count;
             });
         }

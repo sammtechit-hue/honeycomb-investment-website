@@ -213,6 +213,7 @@ enum AdminNotificationType {
     incoming_payments
     company_document_expiring
     monthly_profit_cycle
+    investment_ending
 }
 
 enum PayoutSchedule {
