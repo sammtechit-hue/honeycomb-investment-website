@@ -242,6 +242,7 @@ export class DisbursementItemService {
             const finalIdx = rows.findIndex((row) => row.isFinalCycle);
             const hasFinal = finalIdx !== -1;
 
+            // check that if any row has final cycle
             if (eligibleIdx.length < cycles && !hasFinal) {
                 const shortCount = rows.length - eligibleIdx.length;
                 skipped.push({

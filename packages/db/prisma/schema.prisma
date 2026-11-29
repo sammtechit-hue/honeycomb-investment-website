@@ -735,7 +735,9 @@ model CompanyDocument {
 model Investment {
     id                     String         @id @default(uuid()) @db.Uuid
     investmentDate         DateTime?      @map("investment_date") @db.Date
-    amount                 Decimal        @db.Decimal(14, 2)
+    initialAmount          Decimal        @db.Decimal(14, 2) 
+    currentAmount          Decimal        @db.Decimal(14, 2)
+    withdrawnAmount        Decimal        @db.Decimal(14, 2)
     investmentType         InvestmentType @map("investment_type")
     rate                   Decimal?       @db.Decimal(5, 2)
     investmentPeriodMonths Int?           @default(3) @map("investment_period_months")
@@ -963,7 +965,6 @@ model DisbursementItem {
 model WithdrawalRequest {
     id               String           @id @default(uuid()) @db.Uuid
     requestedAmount  Decimal          @map("requested_amount") @db.Decimal(14, 2)
-    withdrawalMethod WithdrawalMethod @default(auto) @map("withdrawal_method")
 
     requestDate DateTime @map("request_date") @db.Date
 

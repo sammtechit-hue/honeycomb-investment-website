@@ -31,7 +31,7 @@ const withdrawalRequestBaseSchema = z.object({
   requestedAmount: moneySchema,
 
   // // Defaults to auto, mirroring the Prisma column default.
-  withdrawalMethod: withdrawalMethodSchema.default('manual'),
+  // withdrawalMethod: withdrawalMethodSchema.default('manual'),
 
   // // @db.Date column — the day the withdrawal was requested.
   // requestDate: dateSchema,
@@ -98,7 +98,7 @@ export const updateWithdrawalRequestSchema = z
   .object({
     // Admins may correct the requested amount or payout method.
     requestedAmount: moneySchema.optional(),
-    withdrawalMethod: withdrawalMethodSchema.optional(),
+    // withdrawalMethod: withdrawalMethodSchema.optional(),
 
     // Only a status the service's transition map allows can be applied.
     status: withdrawalStatusSchema.optional(),
@@ -172,7 +172,7 @@ export const withdrawalRequestSortBySchema = z.enum([
   'noticePeriodEnd',
   'disbursementDate',
   'status',
-  'withdrawalMethod',
+  // 'withdrawalMethod',
 ]);
 
 export const withdrawalRequestQuerySchema = z
@@ -183,7 +183,7 @@ export const withdrawalRequestQuerySchema = z
     // --- Filters ---
     investmentId: uuidSchema.optional(),
     status: withdrawalStatusSchema.optional(),
-    withdrawalMethod: withdrawalMethodSchema.optional(),
+    // withdrawalMethod: withdrawalMethodSchema.optional(),
 
     // Amount range (both ends inclusive and optional).
     min: moneySchema.optional(),

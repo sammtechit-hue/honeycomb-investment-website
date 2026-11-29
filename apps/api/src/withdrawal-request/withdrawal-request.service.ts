@@ -86,7 +86,7 @@ export class WithdrawalRequestService {
       search,
       investmentId,
       status,
-      withdrawalMethod,
+      // withdrawalMethod,
       // min,
       // max,
       requestDateFrom,
@@ -107,7 +107,7 @@ export class WithdrawalRequestService {
       },
       ...(investmentId && { investmentId }),
       ...(status && { status }),
-      ...(withdrawalMethod && { withdrawalMethod }),
+      // ...(withdrawalMethod && { withdrawalMethod }),
 
       // Requested amount range (both ends inclusive).
       // ...((min !== undefined || max !== undefined) && {
@@ -239,7 +239,7 @@ export class WithdrawalRequestService {
             id: true,
             investmentId: true,
             requestedAmount: true,
-            withdrawalMethod: true,
+            // withdrawalMethod: true,
             requestDate: true,
             noticePeriodDays: true,
             noticePeriodEnd: true,
