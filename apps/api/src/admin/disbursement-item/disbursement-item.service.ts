@@ -23,6 +23,7 @@ import { fetchData } from '../../utils/common/fetchData.util';
 import { AddItemsToBatchDto } from './dto/add-items-to-batch.dto';
 import { DisbursementItemQueryDto } from './dto/query-disbursement-item.dto';
 import { UpdateDisbursementItemDto } from './dto/update-disbursement-item.dto';
+import { addDays, addMonths } from '../../utils/common/bangladeshTime.util';
 
 // How many monthly profit-ledger rows make up one payout for each
 // investment disbursement period.
@@ -209,6 +210,8 @@ export class DisbursementItemService {
                         cycleEnd: true,
                         daysCounted: true,   // <-- new
                         profitAmount: true,
+                        principalAmount: true,   // <-- new
+                        isFinalCycle: true,      // <-- new
                     },
                 },
             },
@@ -232,10 +235,14 @@ export class DisbursementItemService {
             // Only full-enough cycles (>= 15 days) count toward the disbursement.
             const eligibleIdx: number[] = [];
             rows.forEach((row, i) => {
-                if (row.daysCounted >= MIN_CYCLE_DAYS) eligibleIdx.push(i);
+                if (row.isFinalCycle || row.daysCounted >= MIN_CYCLE_DAYS) eligibleIdx.push(i);
             });
 
-            if (eligibleIdx.length < cycles) {
+
+            const finalIdx = rows.findIndex((row) => row.isFinalCycle);
+            const hasFinal = finalIdx !== -1;
+
+            if (eligibleIdx.length < cycles && !hasFinal) {
                 const shortCount = rows.length - eligibleIdx.length;
                 skipped.push({
                     investmentId: inv.id,
@@ -246,13 +253,23 @@ export class DisbursementItemService {
 
             // Take rows from the start up to and including the last needed eligible cycle.
             // Short rows before it are carried into this item; short rows after it wait.
-            const lastChosenIdx = eligibleIdx[cycles - 1];
+            const lastChosenIdx =
+                eligibleIdx.length >= cycles ? eligibleIdx[cycles - 1] : finalIdx;
             const chosenRows = rows.slice(0, lastChosenIdx + 1);
 
-            const amount = chosenRows.reduce(
+
+            // Principal is returned only when this item includes the final cycle.
+            const includesFinal = hasFinal && lastChosenIdx >= finalIdx;
+            const principalAmount = includesFinal
+                ? rows[finalIdx].principalAmount
+                : new Prisma.Decimal(0);
+
+            const profitAmount = chosenRows.reduce(
                 (sum, row) => sum.add(row.profitAmount),
                 new Prisma.Decimal(0),
             );
+
+            const amount = profitAmount.add(principalAmount);
 
             if (amount.lte(0)) {
                 skipped.push({
@@ -287,10 +304,16 @@ export class DisbursementItemService {
                     ? ExportFormat.cbl
                     : ExportFormat.beftn;
 
-            const reason = buildReason(
+            // Normal cycle er jonno
+            const baseReason = buildReason(
                 chosenRows[0].cycleStart,
                 chosenRows[chosenRows.length - 1].cycleEnd,
             );
+
+            // final cycle include hole
+            const reason = includesFinal
+                ? `${baseReason} + Principal ${principalAmount.toFixed(2)}`
+                : baseReason;
 
             // এই লাইনের কাজ হলো যে MonthlyProfitLedger row-গুলো Disbursement-এর জন্য select করা হয়েছে, সেগুলোর ID আলাদা array-তে রাখা।
             const ledgerRowIds = chosenRows.map((row) => row.id);

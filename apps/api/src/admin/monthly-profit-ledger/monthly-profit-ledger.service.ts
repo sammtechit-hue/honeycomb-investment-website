@@ -384,13 +384,6 @@ export class MonthlyProfitLedgerService {
                 toOrd(effectiveCycleEnd) - toOrd(actualCycleStart) + 1;
             // console.log(daysCounted);
 
-
-            //  NEW: if cycle end is investment End date and daycount is less than 10, that investment will be skipped.
-            if ((investmentEnd.getTime() < cycleEnd.getTime()) && (daysCounted < 10)) {
-                skipped++;
-                continue;
-            }
-
             if (daysCounted <= 0) {
                 skipped++;
                 continue;
@@ -418,11 +411,17 @@ export class MonthlyProfitLedgerService {
                 continue;
             }
 
-            const profitAmount = computeProfit(
+            let profitAmount = computeProfit(
                 inv.amount,
                 ratePercent,
                 daysCounted,
             );
+
+            // NEW: if cycle end is investment End date and daycount is less than 10, that investment cycle profit amount will be zero.
+            if ((investmentEnd.getTime() < cycleEnd.getTime()) && (daysCounted < 10)) {
+                profitAmount = new Prisma.Decimal(0);
+                daysCounted = 0;
+            }
 
             candidates.push({
                 investmentId: inv.id,
@@ -432,6 +431,7 @@ export class MonthlyProfitLedgerService {
                 profitAmount,
                 daysCounted,
                 rateApplied: ratePercent,
+                isFinalCycle: investmentEnd.getTime() <= cycleEnd.getTime(), // <-- new
             });
         }
 

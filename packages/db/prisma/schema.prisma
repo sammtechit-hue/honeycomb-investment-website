@@ -853,6 +853,9 @@ model MonthlyProfitLedger {
     // Amount still invested this cycle (drops after a partial withdrawal).
     principalAmount Decimal @map("principal_amount") @db.Decimal(14, 2)
 
+    // True for the investment's last cycle. Its disbursement also returns the principal.
+    isFinalCycle Boolean @default(false) @map("is_final_cycle")
+
     investmentId String     @map("investment_id") @db.Uuid
     investment   Investment @relation(fields: [investmentId], references: [id])
 
