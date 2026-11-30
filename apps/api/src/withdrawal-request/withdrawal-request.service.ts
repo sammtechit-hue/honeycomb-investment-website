@@ -49,7 +49,9 @@ const WITHDRAWAL_REQUEST_LIST_SELECT = {
   investment: {
     select: {
       id: true,
-      amount: true,
+      initialAmount: true,
+      currentAmount: true,
+      withdrawnAmount: true,
       status: true,
       project: { select: { name: true} },
       projectId: true,
@@ -182,7 +184,7 @@ export class WithdrawalRequestService {
       where: { id: createWithdrawalRequestDto.investmentId },
       select: {
         id: true,
-        amount: true,
+        currentAmount: true,
         status: true,
         investor: { select: { userId: true, fullname: true } },
       },
@@ -198,9 +200,9 @@ export class WithdrawalRequestService {
     }
 
 
-    if (requestedAmount.gt(investment.amount)) {
+    if (requestedAmount.gt(investment.currentAmount)) {
       throw new BadRequestException(
-        'Requested amount cannot exceed the invested amount.',
+        'Requested amount cannot exceed the remaining invested amount.',
       );
     }
 

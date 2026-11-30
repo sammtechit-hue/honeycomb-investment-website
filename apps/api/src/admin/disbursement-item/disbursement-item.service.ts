@@ -111,7 +111,7 @@ export class DisbursementItemService {
         ];
 
         // Reuse the fetch function — current page and total count in parallel.
-        const [items, total] = await fetchData(
+        const [disbursementItems, total] = await fetchData(
             this.prisma.disbursementItem,
             where,
             orderBy,
@@ -126,7 +126,13 @@ export class DisbursementItemService {
                             user: { select: { email: true, phone: true } },
                         },
                     },
-                    investment: { select: { amount: true, status: true } },
+                    investment: {
+                        select: {
+                            initialAmount: true,
+                            currentAmount: true,
+                            status: true,
+                        },
+                    },
                     batch: {
                         select: { slotLabel: true, batchDate: true, status: true },
                     },
@@ -139,7 +145,7 @@ export class DisbursementItemService {
         return {
             message: 'Disbursement items fetched successfully',
             success: true,
-            data: items,
+            data: disbursementItems,
             meta: {
                 page,
                 limit,

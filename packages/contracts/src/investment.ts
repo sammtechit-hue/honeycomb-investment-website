@@ -85,7 +85,7 @@ export function investmentPeriodDisbursementError(input: {
     }
     const months =
       disbursementPeriodMonths[
-        disbursementPeriod as keyof typeof disbursementPeriodMonths
+      disbursementPeriod as keyof typeof disbursementPeriodMonths
       ];
     // monthly (1) accepts any positive integer of months.
     if (months > 1 && investmentPeriodMonths % months !== 0) {
@@ -141,9 +141,14 @@ export type InvestmentCreateInput = z.infer<typeof investmentCreateInputSchema>;
 
 // For admin
 export const investmentAdminUpdateInputSchema = investmentCreateFieldsSchema
+  .omit({
+    amount: true,
+  })
   .extend({
     status: investmentStatusSchema.optional(),
     investmentDate: dateSchema.optional(),
+    initialAmount: moneySchema.optional(),
+    currentAmount: moneySchema.optional(),
     rate: percentSchema.optional(),
     agreementEndDate: dateSchema.optional(),
     agreementPlace: z.string().trim().max(150).optional(),
@@ -174,10 +179,6 @@ export const investmentAdminUpdateInputSchema = investmentCreateFieldsSchema
 
 export type InvestmentAdminUpdateInputSchema = z.infer<typeof investmentAdminUpdateInputSchema>;
 
-// For admin — creates an investment row on behalf of an investor, so the
-// owning investorId is required alongside the regular investment fields.
-// `status` is intentionally excluded: a new row starts as `pending` and moves
-// through the audited status transitions in the admin update endpoint.
 export const investmentAdminCreateInputSchema = investmentCreateFieldsSchema
   .extend({
     investorId: uuidSchema,
@@ -257,7 +258,9 @@ export const investmentQuerySchema = z.object({
   // Investors may also sort on their single (one-to-one) incoming payment.
   sortBy: z
     .enum([
-      'amount',
+      'initialAmount',
+      'currentAmount',
+      'withdrawnAmount',
       'rate',
       'investmentDate',
       'investmentPeriodMonths',

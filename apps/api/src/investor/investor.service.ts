@@ -276,7 +276,10 @@ export class InvestorService {
         // activates it.
         await tx.investment.create({
           data: {
-            amount: terms.amount,
+            initialAmount: terms.amount,
+            // Nothing is invested until an admin activates the investment.
+            currentAmount: new Prisma.Decimal(0),
+            withdrawnAmount: new Prisma.Decimal(0),
             rate: terms.rate,
             investmentType: dto.investment.investmentType,
             investmentPeriodMonths: dto.investment.investmentPeriodMonths,
@@ -772,7 +775,10 @@ export class InvestorService {
       branchName: dto.bankAccount.branchName ?? null,
     };
     const investment = {
-      amount: terms.amount,
+      initialAmount: terms.amount,
+      // Nothing is invested until an admin activates the investment.
+      currentAmount: new Prisma.Decimal(0),
+      withdrawnAmount: new Prisma.Decimal(0),
       rate: terms.rate,
       investmentType: dto.investment.investmentType,
       investmentPeriodMonths: dto.investment.investmentPeriodMonths,

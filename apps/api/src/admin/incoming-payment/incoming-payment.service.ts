@@ -34,7 +34,8 @@ const INCOMING_PAYMENT_ADMIN_SELECT = {
     investmentId: true,
     investment: {
         select: {
-            amount: true,
+            initialAmount: true,
+            currentAmount: true,
             status: true,
             investorId: true,
             investor: { select: { fullname: true } },

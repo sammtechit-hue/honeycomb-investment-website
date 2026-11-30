@@ -38,7 +38,8 @@ const MONTHLY_PROFIT_LEDGER_ADMIN_SELECT = {
     investment: {
         select: {
             id: true,
-            amount: true,
+            initialAmount: true,
+            currentAmount: true,
             status: true,
             investmentDate: true,
             investorId: true,
@@ -249,7 +250,7 @@ export class MonthlyProfitLedgerService {
             where: { status: 'active' },
             select: {
                 id: true,
-                amount: true,
+                currentAmount: true,
                 investmentType: true,
                 investmentDate: true,
                 investmentPeriodMonths: true,
@@ -411,8 +412,9 @@ export class MonthlyProfitLedgerService {
                 continue;
             }
 
+            // Profit accrues only on principal that is still invested.
             let profitAmount = computeProfit(
-                inv.amount,
+                inv.currentAmount,
                 ratePercent,
                 daysCounted,
             );
@@ -425,7 +427,7 @@ export class MonthlyProfitLedgerService {
 
             candidates.push({
                 investmentId: inv.id,
-                principalAmount: inv.amount,
+                principalAmount: inv.currentAmount,
                 cycleStart: actualCycleStart,
                 cycleEnd: effectiveCycleEnd,
                 profitAmount,

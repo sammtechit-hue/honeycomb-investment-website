@@ -31,7 +31,9 @@ const INVESTMENT_LIST_SELECT = {
   investorId: true,
   projectId: true,
   project: { select: { name: true } },
-  amount: true,
+  initialAmount: true,
+  currentAmount: true,
+  withdrawnAmount: true,
   rate: true,
   investmentType: true,
   investmentPeriodMonths: true,
@@ -112,9 +114,9 @@ export class InvestmentService {
       ...(investmentType && { investmentType }),
       ...(disbursementPeriod && { disbursementPeriod }),
       ...(projectId && { projectId }),
-      // Investment amount range.
+      // Investment amount range (the originally invested principal).
       ...((minAmount !== undefined || maxAmount !== undefined) && {
-        amount: {
+        currentAmount: {
           ...(minAmount !== undefined && { gte: minAmount }),
           ...(maxAmount !== undefined && { lte: maxAmount }),
         },
@@ -258,20 +260,22 @@ export class InvestmentService {
     const project = { id: dto.projectId };
 
     // for setting investmentDate
-    const today = getDhakaDateOnly();
+    // const today = getDhakaDateOnly();
 
     try {
       return await this.prisma.$transaction(async (tx) => {
         const investment = await tx.investment.create({
           data: {
-            amount,
+            initialAmount: amount,
+            currentAmount: new Prisma.Decimal(0),
+            withdrawnAmount: new Prisma.Decimal(0),
             investmentType: dto.investmentType,
             rate,
             investmentPeriodMonths: dto.investmentPeriodMonths,
             disbursementPeriod: dto.disbursementPeriod,
             // Default to "now" so later slot math has a date even if the
             // client omitted investmentDate.
-            investmentDate: today,
+            // investmentDate: today,
             status: 'pending',
             investor: { connect: { id: investor.id } },
             project: { connect: { id: project.id } },

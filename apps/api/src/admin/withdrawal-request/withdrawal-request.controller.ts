@@ -3,6 +3,8 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
+  Ip,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -56,17 +58,28 @@ export class WithdrawalRequestController {
   }
 
   // For updating an existing withdrawal request by id.
-  // The acting admin is recorded as `reviewedBy` on every update.
+  // The acting admin is recorded as `reviewedBy` on every update, and the
+  // service writes an AuditLog entry with the admin + request context.
   @Patch(':id')
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateWithdrawalRequestDto: UpdateWithdrawalRequestDto,
     @CurrentUser() user: AuthenticatedUser,
+    @Ip() ip?: string,
+    @Headers('user-agent') userAgent?: string,
+    @Headers('x-session-id') sessionId?: string,
   ) {
+    const context = {
+      ipAddress: ip,
+      userAgent: userAgent,
+      sessionId: sessionId,
+    };
+
     return this.withdrawalRequestService.updateWithdrawalRequest(
       id,
       updateWithdrawalRequestDto,
       user?.userId,
+      context,
     );
   }
 

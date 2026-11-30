@@ -4,13 +4,22 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { InvestmentStatus, Prisma, WithdrawalStatus } from '@investment-platform/db';
+import {
+  AuditAction,
+  InvestmentStatus,
+  LogModule,
+  LogSeverity,
+  LogStatus,
+  Prisma,
+  WithdrawalStatus,
+} from '@investment-platform/db';
 import type {
   UpdateWithdrawalRequestInput,
   WithdrawalRequestCreateInput,
   WithdrawalRequestQuery,
 } from '@investment-platform/contracts/withdrawal-request';
 import { PrismaService } from '../../prisma/prisma.service';
+import { RequestAuditContext } from '../../utils/common types';
 import { addDays } from '../../utils/common/bangladeshTime.util';
 import { fetchData } from '../../utils/common/fetchData.util';
 import { createWithdrawalDisbursement } from '../../utils/common/withdrawal-disbursement.util';
@@ -39,7 +48,9 @@ const WITHDRAWAL_REQUEST_ADMIN_SELECT = {
   investment: {
     select: {
       id: true,
-      amount: true,
+      initialAmount: true,
+      currentAmount: true,
+      withdrawnAmount: true,
       status: true,
       investmentDate: true,
       investorId: true,
@@ -261,20 +272,36 @@ export class WithdrawalRequestService {
     id: string,
     updateWithdrawalRequestDto: UpdateWithdrawalRequestInput,
     adminUserId?: string,
+    context?: RequestAuditContext,
   ) {
-    // 1. Read — the current state of withdrawalRequest.
-    const existingWithdrawalRequest = await this.prisma.withdrawalRequest.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        status: true,
-        requestedAmount: true,
-        requestDate: true,
-        noticePeriodDays: true,
-        noticePeriodEnd: true,
-        investmentId: true,
-      },
-    });
+    // 1. Read — the current state of withdrawalRequest, plus the acting admin
+    //    (needed for the audit trail).
+    const [existingWithdrawalRequest, admin] = await Promise.all([
+      this.prisma.withdrawalRequest.findUnique({
+        where: { id },
+        select: {
+          id: true,
+          status: true,
+          requestedAmount: true,
+          requestDate: true,
+          noticePeriodDays: true,
+          noticePeriodEnd: true,
+          disbursementDate: true,
+          overrideReason: true,
+          cancelReason: true,
+          finalRoiDays: true,
+          finalRoiAmount: true,
+          reviewedBy: true,
+          investmentId: true,
+        },
+      }),
+      adminUserId
+        ? this.prisma.adminProfile.findUnique({
+          where: { userId: adminUserId },
+          select: { id: true, name: true },
+        })
+        : Promise.resolve(null),
+    ]);
 
     if (!existingWithdrawalRequest) {
       throw new NotFoundException(
@@ -380,7 +407,8 @@ export class WithdrawalRequestService {
             where: { id: existingWithdrawalRequest.investmentId },
             select: {
               id: true,
-              amount: true,
+              currentAmount: true,
+              withdrawnAmount: true,
               status: true,
               investorId: true,
               projectId: true,
@@ -391,20 +419,22 @@ export class WithdrawalRequestService {
             throw new NotFoundException('Investment not found');
           }
 
-          if (requestedAmount.gt(investment.amount)) {
+          if (requestedAmount.gt(investment.currentAmount)) {
             throw new BadRequestException(
-              'Requested amount cannot exceed the investment amount.',
+              'Requested amount cannot exceed the remaining invested amount.',
             );
           }
 
-          const remainingAmount = investment.amount.minus(requestedAmount);
+          const remainingAmount = investment.currentAmount.minus(requestedAmount);
 
           // A partial withdrawal leaves the remaining principal invested; a
-          // full one leaves nothing, so the investment is closed.
+          // full one leaves nothing, so the investment is closed. The initial
+          // amount is the signed snapshot and never changes.
           await tx.investment.update({
             where: { id: investment.id },
             data: {
-              amount: remainingAmount,
+              currentAmount: remainingAmount,
+              withdrawnAmount: investment.withdrawnAmount.add(requestedAmount),
               ...(remainingAmount.lte(0) && {
                 status: InvestmentStatus.closed,
               }),
@@ -432,7 +462,7 @@ export class WithdrawalRequestService {
           }
         }
 
-        return tx.withdrawalRequest.update({
+        const updatedRequest = await tx.withdrawalRequest.update({
           where: { id, status: existingWithdrawalRequest.status },
           data: {
             ...(updateWithdrawalRequestDto.requestedAmount !== undefined && {
@@ -470,6 +500,34 @@ export class WithdrawalRequestService {
           },
           select: WITHDRAWAL_REQUEST_UPDATE_SELECT,
         });
+
+        // --------------------------------------------------------
+        // ---------------------- AuditLog -------------------------
+        //-----------------------------------------------------------
+        await tx.auditLog.create({
+          data: {
+            adminName: admin?.name ?? 'Admin',
+            adminProfileId: admin?.id ?? null,
+            action: AuditAction.withdrawal_status_changed,
+            module: LogModule.WITHDRAWAL,
+            severity: LogSeverity.INFO,
+            status: LogStatus.SUCCESS,
+            targetLabel: `Withdrawal Request Updated: ${updatedRequest.id}`,
+            targetTable: 'withdrawal_requests',
+            targetId: updatedRequest.id,
+            oldValue: toWithdrawalRequestSnapshot(
+              existingWithdrawalRequest,
+            ) as unknown as Prisma.InputJsonValue,
+            newValue: toWithdrawalRequestSnapshot(
+              updatedRequest,
+            ) as unknown as Prisma.InputJsonValue,
+            ipAddress: context?.ipAddress ?? null,
+            userAgent: context?.userAgent ?? null,
+            sessionId: context?.sessionId ?? null,
+          },
+        });
+
+        return updatedRequest;
       });
 
       return {
@@ -496,4 +554,40 @@ export class WithdrawalRequestService {
       message: 'WithdrawalRequest Deleted Successfully',
     };
   }
+}
+
+// ----------------------------------------------------------
+// ------------- toWithdrawalRequestSnapshot ----------------
+// ----------------------------------------------------------
+// Shape a WithdrawalRequest row for audit oldValue / newValue JSON columns.
+// Decimal -> number and Date -> ISO string keep the snapshot JSON-safe.
+function toWithdrawalRequestSnapshot(request: {
+  status: WithdrawalStatus;
+  requestedAmount: Prisma.Decimal;
+  noticePeriodDays: number;
+  noticePeriodEnd: Date;
+  disbursementDate: Date | null;
+  overrideReason: string | null;
+  cancelReason: string | null;
+  finalRoiDays: number | null;
+  finalRoiAmount: Prisma.Decimal | null;
+  reviewedBy: string | null;
+}) {
+  return {
+    status: request.status,
+    requestedAmount: Number(request.requestedAmount),
+    noticePeriodDays: request.noticePeriodDays,
+    noticePeriodEnd: request.noticePeriodEnd.toISOString(),
+    disbursementDate: request.disbursementDate
+      ? request.disbursementDate.toISOString()
+      : null,
+    overrideReason: request.overrideReason,
+    cancelReason: request.cancelReason,
+    finalRoiDays: request.finalRoiDays,
+    finalRoiAmount:
+      request.finalRoiAmount != null
+        ? Number(request.finalRoiAmount)
+        : null,
+    reviewedBy: request.reviewedBy,
+  };
 }

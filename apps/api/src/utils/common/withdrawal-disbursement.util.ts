@@ -34,7 +34,6 @@ interface WithdrawalInvestment {
     investmentType: InvestmentType;
     status: InvestmentStatus;
     rate: Prisma.Decimal | null;
-    project: { projectRate: Prisma.Decimal | null };
     investor: {
         bankAccount: {
             selectedBank: BankSelected;
@@ -48,33 +47,28 @@ interface WithdrawalInvestment {
     };
 }
 
-/**
- * The rate to apply to the withdrawn principal for the notice period.
- * Fixed investments take the project rate; variable ones take the active
- * monthly rate for the notice-end month.
- */
+// ------------------------------------------------------
+// --------------- Rate Functionality -------------------
+// ------------------------------------------------------
 export async function resolveWithdrawalRate(
     db: Pick<WithdrawalDisbursementDb, 'monthlyRateSetting'>,
     investment: Pick<
         WithdrawalInvestment,
-        'projectId' | 'investmentType' | 'rate' | 'project'
+        'projectId' | 'investmentType' | 'rate'
     >,
     periodMonth: Date,
 ): Promise<Prisma.Decimal> {
     if (investment.investmentType === InvestmentType.fixed) {
-        const projectRate = investment.project.projectRate ?? investment.rate ;
-
-        if (projectRate == null) {
+        if (investment.rate == null) {
             throw new BadRequestException(
-                'The project has no fixed rate configured for this withdrawal.',
+                'This investment has no fixed rate recorded for the withdrawal.',
             );
         }
 
-        return projectRate;
+        return investment.rate;
     }
 
-    // First day of the month before the notice period ends. Date.UTC
-    // normalises month -1, so January rolls back to December of last year.
+
     const previousMonth = new Date(
         Date.UTC(
             periodMonth.getUTCFullYear(),
@@ -117,7 +111,6 @@ export async function createWithdrawalDisbursement(
             investmentType: true,
             status: true,
             rate: true,
-            project: { select: { projectRate: true } },
             investor: {
                 select: {
                     bankAccount: {
@@ -187,8 +180,6 @@ export async function createWithdrawalDisbursement(
         },
         select: { id: true },
     });
-
-    
 
     return {
         disbursementItemId: item.id,
