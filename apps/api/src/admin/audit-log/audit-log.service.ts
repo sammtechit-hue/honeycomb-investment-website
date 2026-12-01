@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type {
     AuditLogCreateInput,
     AuditLogQuery,
@@ -10,6 +10,8 @@ import { fetchData } from '../../utils/common/fetchData.util';
 
 @Injectable()
 export class AuditLogService {
+    private readonly logger = new Logger(AuditLogService.name);
+
     constructor(
         private readonly prisma: PrismaService,
     ) { }
@@ -121,6 +123,27 @@ export class AuditLogService {
         return {
             message: 'Audit Log Updated Successfully',
             data: updateAuditLogDto,
+        };
+    }
+
+    // Called by the cron job: purges every audit log created more than
+    // 3 months ago so the table does not grow forever.
+    async removeAuditLog() {
+        const threeMonthsAgo = new Date();
+        threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
+
+        const { count } = await this.prisma.auditLog.deleteMany({
+            where: { createdAt: { lt: threeMonthsAgo } },
+        });
+
+        this.logger.log(
+            `Purged ${count} audit logs older than 3 months`,
+        );
+
+        return {
+            message: 'Old audit logs removed successfully',
+            success: true,
+            data: { deletedCount: count },
         };
     }
 }

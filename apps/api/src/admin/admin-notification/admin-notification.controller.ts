@@ -15,7 +15,6 @@ import { Roles } from '../../auth/decorators/roles.decorator';
 import { AdminNotificationQueryDto } from './dto/query-admin-notification.dto';
 import { AdminNotificationService } from './admin-notification.service';
 
-
 @Controller('admin-notification')
 @UsePipes(ZodValidationPipe)
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -28,12 +27,18 @@ export class AdminNotificationController {
   //  http://localhost:3000/api/admin-notification?search=payout&type=upcoming_payout&isRead=false&page=1&limit=10&sortBy=createdAt&sortOrder=desc
   @Get()
   findAll(@Query() query: AdminNotificationQueryDto) {
-    return this.adminNotificationService.findAll(query);
+    return this.adminNotificationService.findAllAdminNotification(query);
   }
 
   // GET /api/admin-notification/:id — AdminNotification.id is a uuid.
   @Get(':id')
   findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.adminNotificationService.findOne(id);
+    return this.adminNotificationService.findOneAdminNotification(id);
   }
+
+  // @Delete(':id')
+  // @Roles(Role.ADMIN)
+  // removeAdminNotification(@Param('id', ParseUUIDPipe) id: string) {
+  // return this.adminNotificationService.
+  // }
 }
