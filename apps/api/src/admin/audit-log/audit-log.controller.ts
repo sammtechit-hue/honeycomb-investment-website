@@ -1,14 +1,16 @@
 import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  ParseIntPipe,
-  Patch,
-  Post,
-  Query,
-  UseGuards,
-  UsePipes,
+    Body,
+    Controller,
+    Delete,
+    Get,
+    Param,
+    ParseIntPipe,
+    ParseUUIDPipe,
+    Patch,
+    Post,
+    Query,
+    UseGuards,
+    UsePipes,
 } from '@nestjs/common';
 import { ZodValidationPipe } from 'nestjs-zod';
 import { Role } from '@investment-platform/db';
@@ -38,7 +40,7 @@ export class AuditLogController {
     findAll(@Query() query: AuditLogQueryDto) {
         return this.auditLogService.findAll(query);
     }
-    
+
     // GET /admin/audit-log/:id
     // AuditLog.id is an auto-increment Int (see schema.prisma §20).
     @Get(':id')
@@ -60,5 +62,11 @@ export class AuditLogController {
         @Body() updateAuditLogDto: UpdateAuditLogDto,
     ) {
         return this.auditLogService.update(id, updateAuditLogDto);
+    }
+
+    @Delete()
+    @Roles(Role.ADMIN)
+    remove() {
+    return this.auditLogService.removeAuditLog()
     }
 }

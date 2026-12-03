@@ -100,8 +100,13 @@ export class BusinessSettingsService {
         userId?: string,
         context?: RequestAuditContext,
     ) {
-        const { rate, setcycleday, countingStartAfterDays, label } =
-            createBusinessSettingsDto;
+        const {
+            rate,
+            setcycleday,
+            countingStartAfterDays,
+            renewalReminderDays,
+            label,
+        } = createBusinessSettingsDto;
 
         // For audit log
         const adminProfile = userId
@@ -119,6 +124,7 @@ export class BusinessSettingsService {
                     ...(rate !== undefined && { rate: new Prisma.Decimal(rate) }),
                     ...(setcycleday !== undefined && { setcycleday }),
                     ...(countingStartAfterDays !== undefined && { countingStartAfterDays }),
+                    ...(renewalReminderDays !== undefined && { renewalReminderDays }),
                     ...(label !== undefined && { label }),
                 },
             });
@@ -174,8 +180,14 @@ export class BusinessSettingsService {
         userId?: string,
         context?: RequestAuditContext,
     ) {
-        const { rate, setcycleday, countingStartAfterDays, label, isActive } =
-            updateBusinessSettingsDto;
+        const {
+            rate,
+            setcycleday,
+            countingStartAfterDays,
+            renewalReminderDays,
+            label,
+            isActive,
+        } = updateBusinessSettingsDto;
 
         // For audit log
         const [adminProfile, existingBusinessSettings] = await Promise.all([
@@ -199,9 +211,14 @@ export class BusinessSettingsService {
         }
 
         if (
-            [rate, setcycleday, countingStartAfterDays, label, isActive].every(
-                (value) => value === undefined,
-            )
+            [
+                rate,
+                setcycleday,
+                countingStartAfterDays,
+                renewalReminderDays,
+                label,
+                isActive,
+            ].every((value) => value === undefined)
         ) {
             throw new BadRequestException(
                 'At least one field must be provided',
@@ -212,6 +229,7 @@ export class BusinessSettingsService {
             ...(rate !== undefined && { rate: new Prisma.Decimal(rate) }),
             ...(setcycleday !== undefined && { setcycleday }),
             ...(countingStartAfterDays !== undefined && { countingStartAfterDays }),
+            ...(renewalReminderDays !== undefined && { renewalReminderDays }),
             ...(label !== undefined && { label }),
             ...(isActive !== undefined && { isActive }),
         };
@@ -270,6 +288,7 @@ function toBusinessSettingsSnapshot(businessSettings: {
     rate: Prisma.Decimal | null;
     setcycleday: number | null;
     countingStartAfterDays: number | null;
+    renewalReminderDays: number[];
     label: string | null;
     isActive: boolean;
 }) {
@@ -277,6 +296,7 @@ function toBusinessSettingsSnapshot(businessSettings: {
         rate: businessSettings.rate !== null ? Number(businessSettings.rate) : null,
         setcycleday: businessSettings.setcycleday,
         countingStartAfterDays: businessSettings.countingStartAfterDays,
+        renewalReminderDays: businessSettings.renewalReminderDays,
         label: businessSettings.label,
         isActive: businessSettings.isActive,
     };
