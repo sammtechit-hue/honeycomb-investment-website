@@ -26,7 +26,7 @@ import { CreateInvestmentDto } from './dto/create-investment.dto';
 import { UpdateInvestmentDto } from './dto/update-investment.dto';
 import { InvestmentQueryDto } from './dto/query-investment.dto';
 import { investmentPeriodDisbursementError } from '@investment-platform/contracts/investment';
-import { getDhakaDateOnly } from '../../utils/common/bangladeshTime.util';
+import { addDays, addMonths, getDhakaDateOnly } from '../../utils/common/bangladeshTime.util';
 import { fetchData } from '../../utils/common/fetchData.util';
 import { assertProjectAcceptsInvestment } from '../../utils/common/project-investment.util';
 import {
@@ -864,8 +864,12 @@ export class InvestmentService {
         const activating =
             newStatus === InvestmentStatus.active && oldStatus === InvestmentStatus.pending;
 
+        // Today's Dhaka date is both the activation date and the base for the
+        // derived agreement end date below, so it is taken once.
+        const activationDate = activating ? getDhakaDateOnly() : null;
+
         if (activating) {
-            data.investmentDate = getDhakaDateOnly();
+            data.investmentDate = activationDate!;  // Not null assertion operator
             data.currentAmount = existingInvestment.initialAmount;
         }
 
@@ -925,6 +929,35 @@ export class InvestmentService {
             throw new BadRequestException(
                 'Investment cannot be activated because the investor is not active',
             );
+        }
+
+        // Activation starts the term today, so an agreement end date the admin
+        // did not send is derived from the investment period the same way the
+        // monthly profit ledger derives an investment's last counting day:
+        //   investmentEnd = addDays(addMonths(countingStart, periodMonths), -1)
+        if (activating && agreementEndDate === undefined) {
+            const termMonths =
+                investmentPeriodMonths ?? existingInvestment.investmentPeriodMonths;
+
+            if (termMonths != null) {
+                const settings = await this.prisma.businessSettings.findFirst({
+                    where: { isActive: true },
+                    select: { countingStartAfterDays: true },
+                });
+
+                // Same counting delay the ledger applies before the term starts.
+                const countingDelayDays =
+                    settings?.countingStartAfterDays ??
+                    this.config.get('COUNTING_START_AFTER_DAYS', { infer: true }) ??
+                    10;
+
+                const countingStart = addDays(activationDate!, countingDelayDays);
+
+                data.agreementEndDate = addDays(
+                    addMonths(countingStart, termMonths),
+                    -1,
+                );
+            }
         }
 
 
