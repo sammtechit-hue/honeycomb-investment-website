@@ -60,6 +60,8 @@ enum AuditAction {
     admin_invite_accepted
     admin_created
     admin_invite_resent
+
+    investment_renewal_request_reviewed
 }
 
 enum InvestorCategory {
@@ -214,6 +216,8 @@ enum AdminNotificationType {
     company_document_expiring
     monthly_profit_cycle
     investment_ending
+    renewal_request
+    renewal_request_updated
 }
 
 enum PayoutSchedule {
@@ -279,6 +283,16 @@ enum LogStatus {
     SUCCESS
     FAILED
     PENDING
+}
+
+enum InvestorNotificationType {
+    investment_renewal // investment nearing its end / renewal reminder
+    monthly_profit_cycle_generated // MonthlyProfitLedger row created for the cycle
+    disbursement_item_paid // DisbursementItem paied for the investor
+    investor_activated
+    investor_profile_updated // profile edit / approved / rejected / status change
+    investment_activated // Investment status -> active
+    // incoming_payment_confirmed // IncomingPayment status -> confirmed
 }
 
 // ----------------------------------------------------------------------------
@@ -367,7 +381,6 @@ model BlacklistedToken {
 // issues the next in the same family. Presenting an already-consumed token
 // means it was stolen and replayed, so the whole family is revoked.
 // ----------------------------------------------------------------------------
-
 model RefreshToken {
     id          String    @id @default(uuid()) @db.Uuid
     tokenHash   String    @unique @map("token_hash") @db.VarChar(64)
@@ -503,6 +516,12 @@ model Investor {
 
     disbursementItems DisbursementItem[]
 
+    // Notification
+    notifications           InvestorNotification[]
+    notificationPreferences InvestorNotificationPreference[]
+
+    renewalRequests InvestmentRenewalRequest[]
+
     // Referral relations.
     // The referral code this investor used when joining (null when not referred).
     referralCode ReferralCode? @relation("ReferralCodeUsedBy")
@@ -557,6 +576,9 @@ model AdminProfile {
 
     auditLogEntries AuditLog[] // NEW
 
+    announcementsCreated Announcement[] @relation("AnnouncementCreatedBy")
+    announcementsUpdated Announcement[] @relation("AnnouncementUpdatedBy")
+
     @@map("admin_profiles")
 }
 
@@ -603,15 +625,15 @@ model InvestorBankAccount {
 // ----------------------------------------------------------------------------
 // 5. Nominees
 // ----------------------------------------------------------------------------
-
 model Nominee {
-    id               String  @id @default(uuid()) @db.Uuid
-    nomineeName      String  @map("nominee_name") @db.VarChar(150)
-    nomineeNidFront  String? @db.VarChar(500)
-    nomineeNidBack   String? @db.VarChar(500)
-    nomineePhoto     String? @map("nominee_photo")
-    nomineePhone     String  @map("nominee_phone") @db.VarChar(20)
-    relation         String  @db.VarChar(50)
+    id              String  @id @default(uuid()) @db.Uuid
+    nomineeName     String  @map("nominee_name") @db.VarChar(150)
+    nomineeNidFront String? @db.VarChar(500)
+    nomineeNidBack  String? @db.VarChar(500)
+    nomineePhoto    String? @map("nominee_photo")
+    nomineePhone    String  @map("nominee_phone") @db.VarChar(20)
+    relation        String  @db.VarChar(50)
+
     // Printed on the investment contract; nullable for nominees added before it existed.
     nomineeNidNumber String? @map("nominee_nid_number") @db.VarChar(20)
 
@@ -684,8 +706,8 @@ model Project {
     name        String  @db.VarChar(150)
     description String?
 
-    status ProjectStatus @default(DRAFT)
-    projectRate                Decimal? @db.Decimal(3, 2)
+    status      ProjectStatus @default(DRAFT)
+    projectRate Decimal?      @db.Decimal(3, 2)
 
     minimumInvestment Decimal  @default(10000) @db.Decimal(18, 2)
     maximumInvestment Decimal? @db.Decimal(18, 2)
@@ -703,7 +725,7 @@ model Project {
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
-    investments Investment[]
+    investments         Investment[]
     monthlyRateSettings MonthlyRateSetting[]
 
     @@index([isVisible, isActive, status, createdAt])
@@ -735,7 +757,7 @@ model CompanyDocument {
 model Investment {
     id                     String         @id @default(uuid()) @db.Uuid
     investmentDate         DateTime?      @map("investment_date") @db.Date
-    initialAmount          Decimal        @db.Decimal(14, 2) 
+    initialAmount          Decimal        @db.Decimal(14, 2)
     currentAmount          Decimal        @db.Decimal(14, 2)
     withdrawnAmount        Decimal        @db.Decimal(14, 2)
     investmentType         InvestmentType @map("investment_type")
@@ -755,6 +777,7 @@ model Investment {
     certificateGiven        Boolean            @default(false) @map("certificate_given")
     isCertificateApplicable Boolean            @default(true) @map("is_certificate_applicable")
     status                  InvestmentStatus   @default(pending)
+    
 
     remarks String? @db.VarChar(255)
 
@@ -779,6 +802,10 @@ model Investment {
     incomingPayments    IncomingPayment?
     withdrawalRequests  WithdrawalRequest[]
     investmentDocuments InvestmentDocument?
+
+
+    renewalRequests     InvestmentRenewalRequest[] @relation("RenewalSource")
+    // renewalReminders    InvestmentRenewalReminder[]
 
     // An investment's slot is determined automatically... Admin can manually move an investment to a different slot if needed
     disbursementItems  DisbursementItem[]
@@ -834,7 +861,6 @@ model MonthlyRateSetting {
     // One rate per project per month (was: one rate per month globally)
     @@unique([projectId, periodMonth])
     @@index([periodMonth])
-
     @@map("monthly_rate_settings")
 }
 
@@ -899,7 +925,6 @@ model DisbursementBatch {
 // ----------------------------------------------------------------------------
 // 13. Payout Window
 // ----------------------------------------------------------------------------
-
 model PayoutWindow {
     id          String             @id @default(uuid()) @db.Uuid
     periodMonth DateTime           @map("period_month") @db.Date
@@ -922,7 +947,6 @@ model PayoutWindow {
 // ----------------------------------------------------------------------------
 // 14. Disbursement Items
 // ----------------------------------------------------------------------------
-
 model DisbursementItem {
     id           String       @id @default(uuid()) @db.Uuid
     reason       String       @db.VarChar(150)
@@ -961,10 +985,9 @@ model DisbursementItem {
 // ----------------------------------------------------------------------------
 // 15. Withdrawal Requests
 // ----------------------------------------------------------------------------
-
 model WithdrawalRequest {
-    id               String           @id @default(uuid()) @db.Uuid
-    requestedAmount  Decimal          @map("requested_amount") @db.Decimal(14, 2)
+    id              String  @id @default(uuid()) @db.Uuid
+    requestedAmount Decimal @map("requested_amount") @db.Decimal(14, 2)
 
     requestDate DateTime @map("request_date") @db.Date
 
@@ -1043,7 +1066,7 @@ model ReferralCode {
 
     // Referral code timestamps.
     createdAt DateTime  @default(now()) @map("created_at")
-    expiresAt DateTime @default(dbgenerated("((now() AT TIME ZONE 'Asia/Dhaka') + interval '1 year')"))
+    expiresAt DateTime  @default(dbgenerated("((now() AT TIME ZONE 'Asia/Dhaka') + interval '1 year')"))
     usedAt    DateTime? @map("used_at")
 
     // Referrals created using this referral code.
@@ -1174,6 +1197,8 @@ model BusinessSettings {
     setcycleday            Int?
     countingStartAfterDays Int?
 
+    renewalReminderDays    Int[]    @default([15, 7, 3]) @map("renewal_reminder_days")
+
     label    String? @db.VarChar(200)
     isActive Boolean @default(true)
 
@@ -1181,4 +1206,154 @@ model BusinessSettings {
     updatedAt DateTime @updatedAt
 }
 
-// Anouncement for investor
+// ----------------------------------------------------------------------------
+// 23. Notification Settings
+// ----------------------------------------------------------------------------
+model InvestorNotificationPreference {
+    id        String                   @id @default(uuid()) @db.Uuid
+    type      InvestorNotificationType
+    isEnabled Boolean                  @default(true) @map("is_enabled")
+    updatedAt DateTime                 @updatedAt @map("updated_at")
+
+    investorId String   @map("investor_id") @db.Uuid
+    investor   Investor @relation(fields: [investorId], references: [id], onDelete: Cascade)
+
+    @@unique([investorId, type])
+    @@map("investor_notification_preferences")
+}
+
+// ----------------------------------------------------------------------------
+// 24. Notification
+// ----------------------------------------------------------------------------
+model InvestorNotification {
+    id      String                   @id @default(uuid()) @db.Uuid
+    type    InvestorNotificationType
+    title   String
+    message String?                  @db.VarChar(500)
+
+    // Id of the record that triggered it (Investment, MonthlyProfitLedger,
+    // DisbursementItem, IncomingPayment...). The type tells you which table.
+    referenceId String? @map("reference_id") @db.Uuid
+    clickLink   String? @map("click_link")
+
+    isRead    Boolean   @default(false) @map("is_read")
+    readAt    DateTime? @map("read_at")
+    createdAt DateTime  @default(now()) @map("created_at")
+
+    investorId String   @map("investor_id") @db.Uuid
+    investor   Investor @relation(fields: [investorId], references: [id], onDelete: Cascade)
+
+    // renewalReminders InvestmentRenewalReminder[]
+
+    @@index([investorId, isRead, createdAt])
+    @@index([investorId, type])
+    @@map("investor_notifications")
+}
+
+// This lets the daily cron skip reminders that were already sent:
+// model InvestmentRenewalReminder {
+//     id         String   @id @default(uuid()) @db.Uuid
+//     daysBefore Int      @map("days_before") // which threshold fired (15, 7, 3...)
+//     // Snapshot of the end date this reminder was for, so a renewed or
+//     // extended investment (new end date) gets fresh reminders.
+//     endDate    DateTime @map("end_date") @db.Date
+//     sentAt     DateTime @default(now()) @map("sent_at")
+
+//     investmentId String     @map("investment_id") @db.Uuid
+//     investment   Investment @relation(fields: [investmentId], references: [id], onDelete: Cascade)
+
+//     // Notification created for this reminder (nullable: investor may have disabled the type)
+//     notificationId String?               @map("notification_id") @db.Uuid
+//     notification   InvestorNotification? @relation(fields: [notificationId], references: [id], onDelete: SetNull)
+
+//     @@unique([investmentId, endDate, daysBefore])
+//     @@index([sentAt])
+//     @@map("investment_renewal_reminders")
+// }
+
+// ----------------------------------------------------------------------------
+// Enums
+// ----------------------------------------------------------------------------
+
+enum AnnouncementStatus {
+    draft // admin likhche, investor dekhte pay na
+    published // investor-ra dekhte pay (publishedAt <= now, expiresAt na hole)
+    archived // admin shoriye felse, history-te thake
+}
+
+enum AnnouncementPriority {
+    normal
+    important
+    urgent
+}
+
+// ----------------------------------------------------------------------------
+// 25. Announcements (admin/moderator -> all investors)
+// ----------------------------------------------------------------------------
+
+model Announcement {
+    id       String               @id @default(uuid()) @db.Uuid
+    title    String               
+    body     String
+    priority AnnouncementPriority @default(normal)
+    status   AnnouncementStatus   @default(draft)
+
+    isPinned      Boolean   @default(false) @map("is_pinned")
+    attachmentUrl String?   @map("attachment_url")
+    publishedAt   DateTime? @map("published_at") // future date hole schedule
+    expiresAt     DateTime? @map("expires_at") // null = kokhono expire hoy na
+
+    createdById String       @map("created_by_id") @db.Uuid
+    createdBy   AdminProfile @relation("AnnouncementCreatedBy", fields: [createdById], references: [id])
+
+    updatedById String?       @map("updated_by_id") @db.Uuid
+    updatedBy   AdminProfile? @relation("AnnouncementUpdatedBy", fields: [updatedById], references: [id])
+
+    createdAt DateTime @default(now()) @map("created_at")
+    updatedAt DateTime @updatedAt @map("updated_at")
+
+    @@index([status, publishedAt])
+    @@index([expiresAt])
+    @@index([createdById])
+    @@map("announcements")
+}
+
+
+// ----------------------------------------------------------------------------
+// 26. RenewalRequest
+// ----------------------------------------------------------------------------
+
+enum RenewalRequestStatus {
+    pending
+    approved
+    rejected
+    cancelled   // investor withdrew the request
+}
+
+model InvestmentRenewalRequest {
+    id     String               @id @default(uuid()) @db.Uuid
+    status RenewalRequestStatus @default(pending)
+
+    // What the investor wants for the renewed term. Null = same as current.
+    requestedPeriodMonths  Int?     @map("requested_period_months")
+
+    // Admin review
+    reviewedBy      String?   @map("reviewed_by") @db.Uuid // User.id of the admin
+    reviewedAt      DateTime? @map("reviewed_at")
+    rejectionReason String?   @map("rejection_reason") @db.VarChar(500) // shown to the investor
+    adminNote       String?   @map("admin_note") @db.VarChar(500)      // internal
+
+    createdAt DateTime @default(now()) @map("created_at")
+    updatedAt DateTime @updatedAt @map("updated_at")
+
+    investmentId String     @map("investment_id") @db.Uuid
+    investment   Investment @relation("RenewalSource", fields: [investmentId], references: [id])
+
+    investorId String   @map("investor_id") @db.Uuid
+    investor   Investor @relation(fields: [investorId], references: [id])
+
+    @@index([investmentId, status])
+    @@index([investorId, status])
+    @@index([status, createdAt])
+    @@map("investment_renewal_requests")
+}
