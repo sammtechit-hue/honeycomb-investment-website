@@ -80,6 +80,14 @@
       "types": "./dist/notification.d.ts",
       "default": "./dist/notification.js"
     },
+    "./investorNotification": {
+      "types": "./dist/investorNotification.d.ts",
+      "default": "./dist/investorNotification.js"
+    },
+    "./investorNotificationPreference": {
+      "types": "./dist/investorNotificationPreference.d.ts",
+      "default": "./dist/investorNotificationPreference.js"
+    },
     "./investorKycDocument": {
       "types": "./dist/investorKycDocument.d.ts",
       "default": "./dist/investorKycDocument.js"
