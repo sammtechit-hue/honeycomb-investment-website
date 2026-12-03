@@ -41,7 +41,9 @@ import {
 const INVESTMENT_ADMIN_SELECT = {
     id: true,
     investmentDate: true,
-    amount: true,
+    initialAmount: true,
+    currentAmount: true,
+    withdrawnAmount: true,
     investmentType: true,
     rate: true,
     investmentPeriodMonths: true,
@@ -95,12 +97,6 @@ const PAYMENT_SORT_COLUMNS = {
 } as const satisfies Record<string, keyof Prisma.IncomingPaymentOrderByWithRelationInput>;
 
 
-const LIFETIME_STATUSES: ReadonlySet<InvestmentStatus> = new Set([
-    InvestmentStatus.active,
-    InvestmentStatus.closed,
-]);
-
-
 const ALLOWED_STATUS_TRANSITIONS: Record<
     InvestmentStatus,
     readonly InvestmentStatus[]
@@ -121,16 +117,6 @@ const ALLOWED_STATUS_TRANSITIONS: Record<
     [InvestmentStatus.closed]: [InvestmentStatus.closed],
 };
 
-
-function contributionOf(status: InvestmentStatus, amount: Prisma.Decimal) {
-    return {
-        total: LIFETIME_STATUSES.has(status) ? amount : new Prisma.Decimal(0),
-        active:
-            status === InvestmentStatus.active
-                ? amount
-                : new Prisma.Decimal(0),
-    };
-}
 
 // Human-readable reason for a forbidden transition (cases 3 and 5).
 function statusTransitionError(
@@ -193,9 +179,9 @@ export class InvestmentService {
             ...(disbursementPeriod && { disbursementPeriod }),
             ...(projectId && { projectId }),
             ...(investorId && { investorId }),
-            // Investment amount range.
+            // Investment amount range (the originally invested principal).
             ...((minAmount !== undefined || maxAmount !== undefined) && {
-                amount: {
+                currentAmount: {
                     ...(minAmount !== undefined && { gte: minAmount }),
                     ...(maxAmount !== undefined && { lte: maxAmount }),
                 },
@@ -405,7 +391,9 @@ export class InvestmentService {
         // }
 
         const data: Prisma.InvestmentCreateInput = {
-            amount: new Prisma.Decimal(amount),
+            initialAmount: new Prisma.Decimal(amount),
+            currentAmount: new Prisma.Decimal(0),
+            withdrawnAmount: new Prisma.Decimal(0),
             investmentType,
             investmentPeriodMonths,
             disbursementPeriod,
@@ -732,8 +720,9 @@ export class InvestmentService {
         context?: RequestAuditContext,
     ) {
         const {
-            projectId, investmentDate, amount, investmentType,
-            investmentPeriodMonths, disbursementPeriod, status,
+            projectId, investmentDate, investmentType,
+            initialAmount, currentAmount, investmentPeriodMonths,
+            disbursementPeriod, status,
             agreementEndDate, agreementPlace, deedOffical, deedGoverment,
             chequeGiven, cashVoucharGiven, souvenirGiven,
             isSouvenirApplicable, certificateGiven,
@@ -744,7 +733,6 @@ export class InvestmentService {
         const data: Prisma.InvestmentUpdateInput = {
             ...(projectId !== undefined && { project: { connect: { id: projectId } } }),
             ...(investmentDate !== undefined && { investmentDate }),
-            ...(amount !== undefined && { amount: new Prisma.Decimal(amount) }),
             ...(investmentType !== undefined && { investmentType }),
             ...(investmentPeriodMonths !== undefined && { investmentPeriodMonths }),
             ...(disbursementPeriod !== undefined && { disbursementPeriod }),
@@ -762,7 +750,11 @@ export class InvestmentService {
             ...(specialInstruction !== undefined && { specialInstruction }),
         };
 
-        if (Object.values(data).every((v) => v === undefined)) {
+        if (
+            Object.values(data).every((v) => v === undefined) &&
+            initialAmount === undefined &&
+            currentAmount === undefined
+        ) {
             throw new BadRequestException('No fields provided to update');
         }
 
@@ -826,21 +818,55 @@ export class InvestmentService {
         //     );
         // }
 
-        const oldAmount = existingInvestment.amount;
-        const newAmount = amount !== undefined ? new Prisma.Decimal(amount) : oldAmount;
+        // Amount fields that were not sent keep their current value, so the
+        // delta is zero and the stored totals are left alone.
+        const oldInitialAmount = existingInvestment.initialAmount;
+        const newInitialAmount =
+            initialAmount !== undefined
+                ? new Prisma.Decimal(initialAmount)
+                : oldInitialAmount;
+        const initialAmountDelta = newInitialAmount.sub(oldInitialAmount);
 
+        const oldCurrentAmount = existingInvestment.currentAmount;
+        const newCurrentAmount =
+            currentAmount !== undefined
+                ? new Prisma.Decimal(currentAmount)
+                : oldCurrentAmount;
+        const currentAmountDelta = newCurrentAmount.sub(oldCurrentAmount);
+
+
+        // Set status of pervious and current
         const oldStatus = existingInvestment.status;
         const newStatus = status ?? oldStatus;
 
-        // Activation date is system-controlled: when the admin activates the
-        // investment, the investment date is stamped with the current Dhaka
-        // calendar date at that moment, ignoring any client-sent value.
+        // Withdrawn money is history: the initial amount can never be lowered
+        // below what has already been paid out.
+        if (!initialAmountDelta.isZero() && newInitialAmount.lt(existingInvestment.withdrawnAmount)) {
+            throw new BadRequestException(
+                'The initial amount cannot be less than the amount already withdrawn',
+            );
+        }
+
+        if (initialAmount !== undefined) {
+            data.initialAmount = new Prisma.Decimal(initialAmount);
+        }
+
+        if (currentAmount !== undefined) {
+            data.currentAmount = new Prisma.Decimal(currentAmount);
+        }
+
+
+        // Need this varibale to check active and closed investment amount
+        const amountChanged =
+            !initialAmountDelta.isZero() || !currentAmountDelta.isZero();
+
+
         const activating =
-            newStatus === InvestmentStatus.active &&
-            oldStatus !== InvestmentStatus.active;
+            newStatus === InvestmentStatus.active && oldStatus === InvestmentStatus.pending;
 
         if (activating) {
             data.investmentDate = getDhakaDateOnly();
+            data.currentAmount = existingInvestment.initialAmount;
         }
 
 
@@ -851,26 +877,21 @@ export class InvestmentService {
         }
 
         // The amount of a closed investment cannot be changed
-        if (
-            oldStatus === InvestmentStatus.closed &&
-            amount !== undefined &&
-            !newAmount.equals(oldAmount)
-        ) {
+        if ((oldStatus === InvestmentStatus.closed || oldStatus === InvestmentStatus.active) && amountChanged) {
             throw new BadRequestException(
-                'The amount of a closed investment cannot be changed',
+                'The amount of active and closed investment cannot be changed',
             );
         }
 
-        if (
-            oldStatus === InvestmentStatus.active &&
-            newStatus === InvestmentStatus.closed &&
-            amount !== undefined &&
-            !newAmount.equals(oldAmount)
-        ) {
-            throw new BadRequestException(
-                'The amount of an active investment cannot be changed while closing it',
-            );
-        }
+        // if (
+        //     oldStatus === InvestmentStatus.active &&
+        //     newStatus === InvestmentStatus.closed &&
+        //     amountChanged
+        // ) {
+        //     throw new BadRequestException(
+        //         'The amount of an active investment cannot be changed while closing it',
+        //     );
+        // }
 
         // Money still owed must not be left behind: every disbursement item of
         // the investment has to be marked disbursed before it can be closed.
@@ -890,12 +911,7 @@ export class InvestmentService {
         }
 
         // Activating money requires a confirmed incoming payment.
-        if (
-            newStatus === InvestmentStatus.active &&
-            oldStatus !== InvestmentStatus.active &&
-            existingInvestment.incomingPayments?.status !==
-            IncomingPaymentStatus.confirmed
-        ) {
+        if (activating && existingInvestment.incomingPayments?.status !== IncomingPaymentStatus.confirmed) {
             throw new BadRequestException(
                 'Investment cannot be activated due to incomplete payment',
             );
@@ -904,25 +920,13 @@ export class InvestmentService {
         // ...and an investor who is themselves active. Suspended, deactivated,
         // or not-yet-approved investors must not have money activated.
         if (
-            newStatus === InvestmentStatus.active &&
-            oldStatus !== InvestmentStatus.active &&
-            existingInvestment.investor?.status !== InvestorStatus.active
+            activating && existingInvestment.investor?.status !== InvestorStatus.active
         ) {
             throw new BadRequestException(
                 'Investment cannot be activated because the investor is not active',
             );
         }
 
-
-        const oldContribution = contributionOf(oldStatus, oldAmount);
-        const newContribution = contributionOf(newStatus, newAmount);
-
-        const investorTotalDelta = newContribution.total.sub(
-            oldContribution.total,
-        );
-        const investorActiveDelta = newContribution.active.sub(
-            oldContribution.active,
-        );
 
         try {
             const updated = await this.prisma.$transaction(async (tx) => {
@@ -941,35 +945,62 @@ export class InvestmentService {
                         throw e;
                     });
 
-                if (projectChanged) {
+                if (activating) {
+                    const activatedInitialAmount = newInitialAmount;
+                    const activatedCurrentAmount =
+                        existingInvestment.initialAmount;
+
                     await applyProjectTotals(
                         tx,
-                        existingInvestment.projectId,
-                        oldContribution.total.neg(),
-                        oldContribution.active.neg(),
+                        projectId ?? existingInvestment.projectId,
+                        activatedInitialAmount,
+                        activatedCurrentAmount,
                     );
-                    await applyProjectTotals(
+
+                    await applyInvestorTotals(
                         tx,
-                        projectId as string,
-                        newContribution.total,
-                        newContribution.active,
-                    );
-                } else {
-                    await applyProjectTotals(
-                        tx,
-                        existingInvestment.projectId,
-                        investorTotalDelta,
-                        investorActiveDelta,
+                        existingInvestment.investorId,
+                        activatedInitialAmount,
+                        activatedCurrentAmount,
                     );
                 }
 
 
-                await applyInvestorTotals(
-                    tx,
-                    existingInvestment.investorId,
-                    investorTotalDelta,
-                    investorActiveDelta,
-                );
+                // The activation branch above already applied the full amounts,
+                // so the delta branch would double count on the same request.
+                // if (!activating && amountChanged) {
+                //     // Apply to project model
+                //     if (projectChanged) {
+                //         await applyProjectTotals(
+                //             tx,
+                //             existingInvestment.projectId,
+                //             oldInitialAmount.neg(),
+                //             oldCurrentAmount.neg(),
+                //         );
+                //         await applyProjectTotals(
+                //             tx,
+                //             projectId as string,
+                //             newInitialAmount,
+                //             newCurrentAmount,
+                //         );
+                //     } else {
+                //         await applyProjectTotals(
+                //             tx,
+                //             existingInvestment.projectId,
+                //             initialAmountDelta,
+                //             currentAmountDelta,
+                //         );
+                //     }
+
+                //     // Apply to investor model
+                //     await applyInvestorTotals(
+                //         tx,
+                //         existingInvestment.investorId,
+                //         initialAmountDelta,
+                //         currentAmountDelta,
+                //     );
+                // }
+
 
                 // ----------------------------------------------------------
                 // ------------------------- AUDITLOG -----------------------
@@ -1024,7 +1055,9 @@ function toInvestmentSnapshot(investment: {
     projectId: string;
     investorId: string;
     investmentDate: Date | null;
-    amount: Prisma.Decimal;
+    initialAmount: Prisma.Decimal;
+    currentAmount: Prisma.Decimal;
+    withdrawnAmount: Prisma.Decimal;
     investmentType: string;
     rate: Prisma.Decimal | null;
     investmentPeriodMonths: number | null;
@@ -1048,7 +1081,9 @@ function toInvestmentSnapshot(investment: {
         investmentDate: investment.investmentDate
             ? investment.investmentDate.toISOString()
             : null,
-        amount: Number(investment.amount),
+        initialAmount: Number(investment.initialAmount),
+        currentAmount: Number(investment.currentAmount),
+        withdrawnAmount: Number(investment.withdrawnAmount),
         investmentType: investment.investmentType,
         rate: investment.rate != null ? Number(investment.rate) : null,
         investmentPeriodMonths: investment.investmentPeriodMonths,
@@ -1073,18 +1108,20 @@ function toInvestmentSnapshot(investment: {
 // ----------------------------------------------------------
 // ---------------------- applyProjectTotals ----------------
 // ----------------------------------------------------------
+// Applies an amount change to a project's cached totals: `initialDelta` goes
+// to totalInvestedAmount, `currentDelta` goes to totalActiveInvestmentAmout.
 async function applyProjectTotals(
     tx: Prisma.TransactionClient,
     projectId: string,
-    totalDelta: Prisma.Decimal,
-    activeDelta: Prisma.Decimal,
+    initialDelta: Prisma.Decimal,
+    currentDelta: Prisma.Decimal,
 ) {
     const data = {
-        ...(!totalDelta.isZero() && {
-            totalInvestedAmount: { increment: totalDelta },
+        ...(!initialDelta.isZero() && {
+            totalInvestedAmount: { increment: initialDelta },
         }),
-        ...(!activeDelta.isZero() && {
-            totalActiveInvestmentAmout: { increment: activeDelta },
+        ...(!currentDelta.isZero() && {
+            totalActiveInvestmentAmout: { increment: currentDelta },
         }),
     };
 
@@ -1100,15 +1137,15 @@ async function applyProjectTotals(
 async function applyInvestorTotals(
     tx: Prisma.TransactionClient,
     investorId: string,
-    totalDelta: Prisma.Decimal,
-    activeDelta: Prisma.Decimal,
+    initialDelta: Prisma.Decimal,
+    currentDelta: Prisma.Decimal,
 ) {
     const data = {
-        ...(!totalDelta.isZero() && {
-            totalInvestmentAmount: { increment: totalDelta },
+        ...(!initialDelta.isZero() && {
+            totalInvestmentAmount: { increment: initialDelta },
         }),
-        ...(!activeDelta.isZero() && {
-            totalActiveInvestmentAmout: { increment: activeDelta },
+        ...(!currentDelta.isZero() && {
+            totalActiveInvestmentAmout: { increment: currentDelta },
         }),
     };
 
@@ -1213,7 +1250,9 @@ function buildBulkInvestmentData(
             : undefined;
 
     return {
-        amount: new Prisma.Decimal(row.amount),
+        initialAmount: new Prisma.Decimal(row.amount),
+        currentAmount: new Prisma.Decimal(row.amount),
+        withdrawnAmount: new Prisma.Decimal(0),
         investmentType: row.investmentType,
         investmentPeriodMonths: row.investmentPeriodMonths,
         disbursementPeriod: row.disbursementPeriod,
