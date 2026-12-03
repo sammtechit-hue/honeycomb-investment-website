@@ -1197,6 +1197,8 @@ model BusinessSettings {
     setcycleday            Int?
     countingStartAfterDays Int?
 
+    notificationTemplates Json? @map("notification_templates")
+
     renewalReminderDays    Int[]    @default([15, 7, 3]) @map("renewal_reminder_days")
 
     label    String? @db.VarChar(200)
