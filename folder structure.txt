@@ -1,0 +1,878 @@
+honeycomb-investment-website/
+├─ .freebuff
+│  └─ project-id
+├─ .gitignore
+├─ .npmrc
+├─ .qodo
+│  ├─ agents
+│  └─ workflows
+├─ .vscode
+│  └─ settings.json
+├─ AGENTS.md
+├─ apps
+│  ├─ api
+│  │  ├─ .prettierrc
+│  │  ├─ assets
+│  │  │  └─ contract
+│  │  │     ├─ fonts
+│  │  │     │  ├─ HindSiliguri-Bold.ttf
+│  │  │     │  ├─ HindSiliguri-Regular.ttf
+│  │  │     │  ├─ HindSiliguri-SemiBold.ttf
+│  │  │     │  └─ OFL.txt
+│  │  │     └─ investment-contract.typ
+│  │  ├─ jest.config.ts
+│  │  ├─ nest-cli.json
+│  │  ├─ oxlint.json
+│  │  ├─ package.json
+│  │  ├─ README.md
+│  │  ├─ scripts
+│  │  │  ├─ create-super-admin.mts
+│  │  │  └─ seed-demo.mts
+│  │  ├─ src
+│  │  │  ├─ admin
+│  │  │  │  ├─ admin-account
+│  │  │  │  │  ├─ admin-account.controller.ts
+│  │  │  │  │  ├─ admin-account.module.ts
+│  │  │  │  │  ├─ admin-account.service.ts
+│  │  │  │  │  └─ dto
+│  │  │  │  │     └─ create-admin-account.dto.ts
+│  │  │  │  ├─ admin-notification
+│  │  │  │  │  ├─ admin-notification.controller.spec.ts
+│  │  │  │  │  ├─ admin-notification.controller.ts
+│  │  │  │  │  ├─ admin-notification.module.ts
+│  │  │  │  │  ├─ admin-notification.service.spec.ts
+│  │  │  │  │  ├─ admin-notification.service.ts
+│  │  │  │  │  └─ dto
+│  │  │  │  │     └─ query-admin-notification.dto.ts
+│  │  │  │  ├─ admin.controller.spec.ts
+│  │  │  │  ├─ admin.controller.ts
+│  │  │  │  ├─ admin.module.ts
+│  │  │  │  ├─ admin.service.spec.ts
+│  │  │  │  ├─ admin.service.ts
+│  │  │  │  ├─ audit-log
+│  │  │  │  │  ├─ audit-log.controller.spec.ts
+│  │  │  │  │  ├─ audit-log.controller.ts
+│  │  │  │  │  ├─ audit-log.module.ts
+│  │  │  │  │  ├─ audit-log.service.spec.ts
+│  │  │  │  │  ├─ audit-log.service.ts
+│  │  │  │  │  └─ dto
+│  │  │  │  │     ├─ create-audit-log.dto.ts
+│  │  │  │  │     ├─ query-audit-log.dto.ts
+│  │  │  │  │     └─ update-audit-log.dto.ts
+│  │  │  │  ├─ business-settings
+│  │  │  │  │  ├─ business-settings.controller.ts
+│  │  │  │  │  ├─ business-settings.module.ts
+│  │  │  │  │  ├─ business-settings.service.ts
+│  │  │  │  │  └─ dto
+│  │  │  │  │     ├─ create-business-settings.dto.ts
+│  │  │  │  │     ├─ query-business-settings.dto.ts
+│  │  │  │  │     └─ update-business-settings.dto.ts
+│  │  │  │  ├─ disbursement-batch
+│  │  │  │  │  ├─ disbursement-batch.controller.spec.ts
+│  │  │  │  │  ├─ disbursement-batch.controller.ts
+│  │  │  │  │  ├─ disbursement-batch.module.ts
+│  │  │  │  │  ├─ disbursement-batch.service.spec.ts
+│  │  │  │  │  ├─ disbursement-batch.service.ts
+│  │  │  │  │  └─ dto
+│  │  │  │  │     ├─ create-disbursement-batch.dto.ts
+│  │  │  │  │     ├─ query-disbursement-batch.dto.ts
+│  │  │  │  │     └─ update-disbursement-batch.dto.ts
+│  │  │  │  ├─ disbursement-item
+│  │  │  │  │  ├─ disbursement-item.controller.spec.ts
+│  │  │  │  │  ├─ disbursement-item.controller.ts
+│  │  │  │  │  ├─ disbursement-item.module.ts
+│  │  │  │  │  ├─ disbursement-item.service.spec.ts
+│  │  │  │  │  ├─ disbursement-item.service.ts
+│  │  │  │  │  └─ dto
+│  │  │  │  │     ├─ add-items-to-batch.dto.ts
+│  │  │  │  │     ├─ query-disbursement-item.dto.ts
+│  │  │  │  │     └─ update-disbursement-item.dto.ts
+│  │  │  │  ├─ dto
+│  │  │  │  │  ├─ create-admin.dto.ts
+│  │  │  │  │  ├─ query-admin.dto.ts
+│  │  │  │  │  └─ update-admin.dto.ts
+│  │  │  │  ├─ incoming-payment
+│  │  │  │  │  ├─ dto
+│  │  │  │  │  │  ├─ create-incoming-payment.dto.ts
+│  │  │  │  │  │  ├─ query-incoming-payment.dto.ts
+│  │  │  │  │  │  └─ update-incoming-payment.dto.ts
+│  │  │  │  │  ├─ incoming-payment.controller.spec.ts
+│  │  │  │  │  ├─ incoming-payment.controller.ts
+│  │  │  │  │  ├─ incoming-payment.module.ts
+│  │  │  │  │  ├─ incoming-payment.service.spec.ts
+│  │  │  │  │  └─ incoming-payment.service.ts
+│  │  │  │  ├─ investment
+│  │  │  │  │  ├─ dto
+│  │  │  │  │  │  ├─ create-bulk-investment.dto.ts
+│  │  │  │  │  │  ├─ create-investment.dto.ts
+│  │  │  │  │  │  ├─ query-investment.dto.ts
+│  │  │  │  │  │  └─ update-investment.dto.ts
+│  │  │  │  │  ├─ investment.controller.spec.ts
+│  │  │  │  │  ├─ investment.controller.ts
+│  │  │  │  │  ├─ investment.module.ts
+│  │  │  │  │  ├─ investment.service.spec.ts
+│  │  │  │  │  └─ investment.service.ts
+│  │  │  │  ├─ investment-document
+│  │  │  │  │  ├─ dto
+│  │  │  │  │  │  ├─ create-investment-document.dto.ts
+│  │  │  │  │  │  ├─ query-investment-document.dto.ts
+│  │  │  │  │  │  └─ update-investment-document.dto.ts
+│  │  │  │  │  ├─ investment-document.controller.spec.ts
+│  │  │  │  │  ├─ investment-document.controller.ts
+│  │  │  │  │  ├─ investment-document.module.ts
+│  │  │  │  │  ├─ investment-document.service.spec.ts
+│  │  │  │  │  └─ investment-document.service.ts
+│  │  │  │  ├─ investor
+│  │  │  │  │  ├─ dto
+│  │  │  │  │  │  ├─ bankaccount.ts
+│  │  │  │  │  │  ├─ create-bulk-investor.dto.ts
+│  │  │  │  │  │  ├─ create-investor.dto.ts
+│  │  │  │  │  │  ├─ InvestorEditRequest.ts
+│  │  │  │  │  │  ├─ query-investor.dto.ts
+│  │  │  │  │  │  ├─ reject-application.dto.ts
+│  │  │  │  │  │  └─ update-investor.dto.ts
+│  │  │  │  │  ├─ investor.controller.ts
+│  │  │  │  │  ├─ investor.module.ts
+│  │  │  │  │  └─ investor.service.ts
+│  │  │  │  ├─ investor-kyc-document
+│  │  │  │  │  ├─ dto
+│  │  │  │  │  │  ├─ create-investor-kyc-document.dto.ts
+│  │  │  │  │  │  ├─ query-investor-kyc-document.dto.ts
+│  │  │  │  │  │  └─ update-investor-kyc-document.dto.ts
+│  │  │  │  │  ├─ investor-kyc-document.controller.spec.ts
+│  │  │  │  │  ├─ investor-kyc-document.controller.ts
+│  │  │  │  │  ├─ investor-kyc-document.module.ts
+│  │  │  │  │  ├─ investor-kyc-document.service.spec.ts
+│  │  │  │  │  └─ investor-kyc-document.service.ts
+│  │  │  │  ├─ monthly-profit-ledger
+│  │  │  │  │  ├─ dto
+│  │  │  │  │  │  ├─ create-monthly-profit-ledger.dto.ts
+│  │  │  │  │  │  ├─ query-monthly-profit-ledger.dto.ts
+│  │  │  │  │  │  └─ update-monthly-profit-ledger.dto.ts
+│  │  │  │  │  ├─ monthly-profit-ledger.controller.spec.ts
+│  │  │  │  │  ├─ monthly-profit-ledger.controller.ts
+│  │  │  │  │  ├─ monthly-profit-ledger.module.ts
+│  │  │  │  │  ├─ monthly-profit-ledger.service.spec.ts
+│  │  │  │  │  └─ monthly-profit-ledger.service.ts
+│  │  │  │  ├─ monthly-rate-setting
+│  │  │  │  │  ├─ dto
+│  │  │  │  │  │  ├─ create-monthly-rate-setting.dto.ts
+│  │  │  │  │  │  ├─ create-multiple-monthly-rate-settings.dto.ts
+│  │  │  │  │  │  ├─ query-monthly-rate-setting.dto.ts
+│  │  │  │  │  │  └─ update-monthly-rate-setting.dto.ts
+│  │  │  │  │  ├─ monthly-rate-setting.controller.spec.ts
+│  │  │  │  │  ├─ monthly-rate-setting.controller.ts
+│  │  │  │  │  ├─ monthly-rate-setting.module.ts
+│  │  │  │  │  ├─ monthly-rate-setting.service.spec.ts
+│  │  │  │  │  └─ monthly-rate-setting.service.ts
+│  │  │  │  ├─ payout-window
+│  │  │  │  │  ├─ dto
+│  │  │  │  │  │  ├─ create-payout-window.dto.ts
+│  │  │  │  │  │  ├─ query-payout-window.dto.ts
+│  │  │  │  │  │  └─ update-payout-window.dto.ts
+│  │  │  │  │  ├─ payout-window.controller.ts
+│  │  │  │  │  ├─ payout-window.module.ts
+│  │  │  │  │  └─ payout-window.service.ts
+│  │  │  │  ├─ project
+│  │  │  │  │  ├─ dto
+│  │  │  │  │  │  ├─ create-project.dto.ts
+│  │  │  │  │  │  ├─ query-project.dto.ts
+│  │  │  │  │  │  └─ update-project.dto.ts
+│  │  │  │  │  ├─ project.controller.ts
+│  │  │  │  │  ├─ project.module.ts
+│  │  │  │  │  └─ project.service.ts
+│  │  │  │  ├─ referral
+│  │  │  │  │  ├─ dto
+│  │  │  │  │  │  ├─ query-referral.dto.ts
+│  │  │  │  │  │  └─ update-referral.dto.ts
+│  │  │  │  │  ├─ referral.controller.ts
+│  │  │  │  │  ├─ referral.module.ts
+│  │  │  │  │  └─ referral.service.ts
+│  │  │  │  ├─ referral-code
+│  │  │  │  │  ├─ dto
+│  │  │  │  │  │  ├─ query-referral-code.dto.ts
+│  │  │  │  │  │  └─ update-referral-code.dto.ts
+│  │  │  │  │  ├─ referral-code.controller.ts
+│  │  │  │  │  ├─ referral-code.module.ts
+│  │  │  │  │  └─ referral-code.service.ts
+│  │  │  │  ├─ roi-calculator-lead
+│  │  │  │  │  ├─ dto
+│  │  │  │  │  │  ├─ query-roi-calculator-lead.dto.ts
+│  │  │  │  │  │  └─ update-roi-calculator-lead.dto.ts
+│  │  │  │  │  ├─ roi-calculator-lead.controller.spec.ts
+│  │  │  │  │  ├─ roi-calculator-lead.controller.ts
+│  │  │  │  │  ├─ roi-calculator-lead.module.ts
+│  │  │  │  │  ├─ roi-calculator-lead.service.spec.ts
+│  │  │  │  │  └─ roi-calculator-lead.service.ts
+│  │  │  │  └─ withdrawal-request
+│  │  │  │     ├─ dto
+│  │  │  │     │  ├─ create-withdrawal-request.dto.ts
+│  │  │  │     │  ├─ query-withdrawal-request.dto.ts
+│  │  │  │     │  └─ update-withdrawal-request.dto.ts
+│  │  │  │     ├─ withdrawal-request.controller.ts
+│  │  │  │     ├─ withdrawal-request.module.ts
+│  │  │  │     └─ withdrawal-request.service.ts
+│  │  │  ├─ app.controller.spec.ts
+│  │  │  ├─ app.controller.ts
+│  │  │  ├─ app.module.ts
+│  │  │  ├─ app.service.ts
+│  │  │  ├─ app.setup.ts
+│  │  │  ├─ auth
+│  │  │  │  ├─ admin-ip-allowlist.ts
+│  │  │  │  ├─ auth-cleanup.service.ts
+│  │  │  │  ├─ auth-cookies.ts
+│  │  │  │  ├─ auth-tokens.service.ts
+│  │  │  │  ├─ auth.constants.ts
+│  │  │  │  ├─ auth.controller.ts
+│  │  │  │  ├─ auth.module.ts
+│  │  │  │  ├─ auth.service.ts
+│  │  │  │  ├─ csrf-origin.middleware.ts
+│  │  │  │  ├─ decorators
+│  │  │  │  │  ├─ current-user.decorator.ts
+│  │  │  │  │  └─ roles.decorator.ts
+│  │  │  │  ├─ dto
+│  │  │  │  │  ├─ change-password.dto.ts
+│  │  │  │  │  ├─ login.dto.ts
+│  │  │  │  │  ├─ password-reset.dto.ts
+│  │  │  │  │  └─ signup.dto.ts
+│  │  │  │  ├─ guards
+│  │  │  │  │  ├─ jwt-auth.guard.ts
+│  │  │  │  │  └─ roles.guard.ts
+│  │  │  │  ├─ login-attempts.service.ts
+│  │  │  │  ├─ password-tokens.service.ts
+│  │  │  │  ├─ password.service.ts
+│  │  │  │  ├─ strategies
+│  │  │  │  │  └─ jwt.strategy.ts
+│  │  │  │  └─ types
+│  │  │  │     └─ jwt-payload.interface.ts
+│  │  │  ├─ common
+│  │  │  │  └─ pipes
+│  │  │  │     ├─ zod-validation-exception.ts
+│  │  │  │     └─ zod-validation.pipe.ts
+│  │  │  ├─ config
+│  │  │  │  └─ env.ts
+│  │  │  ├─ contract-pdf
+│  │  │  │  ├─ contract-company.ts
+│  │  │  │  ├─ contract-format.spec.ts
+│  │  │  │  ├─ contract-format.ts
+│  │  │  │  ├─ contract-pdf.service.spec.ts
+│  │  │  │  ├─ contract-pdf.service.ts
+│  │  │  │  └─ font-coverage.ts
+│  │  │  ├─ files
+│  │  │  │  ├─ file-crypto.spec.ts
+│  │  │  │  ├─ file-crypto.ts
+│  │  │  │  ├─ files.controller.ts
+│  │  │  │  ├─ files.module.ts
+│  │  │  │  ├─ kyc-files.service.ts
+│  │  │  │  ├─ storage-drivers.spec.ts
+│  │  │  │  └─ storage-drivers.ts
+│  │  │  ├─ incoming-payment
+│  │  │  │  ├─ dto
+│  │  │  │  │  ├─ create-incoming-payment.dto.ts
+│  │  │  │  │  ├─ query-incoming-payment.dto.ts
+│  │  │  │  │  └─ update-incoming-payment.dto.ts
+│  │  │  │  ├─ incoming-payment.controller.spec.ts
+│  │  │  │  ├─ incoming-payment.controller.ts
+│  │  │  │  ├─ incoming-payment.module.ts
+│  │  │  │  ├─ incoming-payment.service.spec.ts
+│  │  │  │  └─ incoming-payment.service.ts
+│  │  │  ├─ investment
+│  │  │  │  ├─ dto
+│  │  │  │  │  ├─ create-investment.dto.ts
+│  │  │  │  │  ├─ query-investment.dto.ts
+│  │  │  │  │  └─ update-investment.dto.ts
+│  │  │  │  ├─ investment.controller.spec.ts
+│  │  │  │  ├─ investment.controller.ts
+│  │  │  │  ├─ investment.module.ts
+│  │  │  │  ├─ investment.service.spec.ts
+│  │  │  │  └─ investment.service.ts
+│  │  │  ├─ investment-document
+│  │  │  │  ├─ dto
+│  │  │  │  │  ├─ create-investment-document.dto.ts
+│  │  │  │  │  ├─ query-investment-document.dto.ts
+│  │  │  │  │  └─ update-investment-document.dto.ts
+│  │  │  │  ├─ investment-document.controller.spec.ts
+│  │  │  │  ├─ investment-document.controller.ts
+│  │  │  │  ├─ investment-document.module.ts
+│  │  │  │  ├─ investment-document.service.spec.ts
+│  │  │  │  └─ investment-document.service.ts
+│  │  │  ├─ investor
+│  │  │  │  ├─ dto
+│  │  │  │  │  ├─ create-investor-bank-account.dto.ts
+│  │  │  │  │  ├─ create-investor.dto.ts
+│  │  │  │  │  ├─ investor-edit-request.dto.ts
+│  │  │  │  │  ├─ resubmit-application.dto.ts
+│  │  │  │  │  └─ update-investor.dto.ts
+│  │  │  │  ├─ investor.controller.spec.ts
+│  │  │  │  ├─ investor.controller.ts
+│  │  │  │  ├─ investor.module.ts
+│  │  │  │  ├─ investor.service.spec.ts
+│  │  │  │  └─ investor.service.ts
+│  │  │  ├─ investor-bank-account
+│  │  │  │  ├─ dto
+│  │  │  │  │  ├─ create-investor-bank-account.dto.ts
+│  │  │  │  │  ├─ query-investor-bank-account.dto.ts
+│  │  │  │  │  └─ update-investor-bank-account.dto.ts
+│  │  │  │  ├─ investor-bank-account.controller.spec.ts
+│  │  │  │  ├─ investor-bank-account.controller.ts
+│  │  │  │  ├─ investor-bank-account.module.ts
+│  │  │  │  ├─ investor-bank-account.service.spec.ts
+│  │  │  │  └─ investor-bank-account.service.ts
+│  │  │  ├─ investor-kyc-document
+│  │  │  │  ├─ dto
+│  │  │  │  │  ├─ create-investor-kyc-document.dto.ts
+│  │  │  │  │  ├─ query-investor-kyc-document.dto.ts
+│  │  │  │  │  └─ update-investor-kyc-document.dto.ts
+│  │  │  │  ├─ investor-kyc-document.controller.spec.ts
+│  │  │  │  ├─ investor-kyc-document.controller.ts
+│  │  │  │  ├─ investor-kyc-document.module.ts
+│  │  │  │  ├─ investor-kyc-document.service.spec.ts
+│  │  │  │  └─ investor-kyc-document.service.ts
+│  │  │  ├─ mail
+│  │  │  │  ├─ mail.module.ts
+│  │  │  │  └─ mail.service.ts
+│  │  │  ├─ main.ts
+│  │  │  ├─ monthly-profit-ledger
+│  │  │  │  ├─ dto
+│  │  │  │  │  ├─ create-monthly-profit-ledger.dto.ts
+│  │  │  │  │  ├─ query-monthly-profit-ledger.dto.ts
+│  │  │  │  │  └─ update-monthly-profit-ledger.dto.ts
+│  │  │  │  ├─ monthly-profit-ledger.controller.spec.ts
+│  │  │  │  ├─ monthly-profit-ledger.controller.ts
+│  │  │  │  ├─ monthly-profit-ledger.module.ts
+│  │  │  │  ├─ monthly-profit-ledger.service.spec.ts
+│  │  │  │  └─ monthly-profit-ledger.service.ts
+│  │  │  ├─ nominee
+│  │  │  │  ├─ dto
+│  │  │  │  │  ├─ create-nominee.dto.ts
+│  │  │  │  │  ├─ query-nominee.dto.ts
+│  │  │  │  │  └─ update-nominee.dto.ts
+│  │  │  │  ├─ nominee.controller.spec.ts
+│  │  │  │  ├─ nominee.controller.ts
+│  │  │  │  ├─ nominee.module.ts
+│  │  │  │  ├─ nominee.service.spec.ts
+│  │  │  │  └─ nominee.service.ts
+│  │  │  ├─ notification
+│  │  │  │  ├─ dto
+│  │  │  │  │  ├─ create-notification.dto.ts
+│  │  │  │  │  ├─ query-notification.dto.ts
+│  │  │  │  │  └─ update-notification-status.dto.ts
+│  │  │  │  ├─ notification.controller.spec.ts
+│  │  │  │  ├─ notification.controller.ts
+│  │  │  │  ├─ notification.module.ts
+│  │  │  │  ├─ notification.service.spec.ts
+│  │  │  │  └─ notification.service.ts
+│  │  │  ├─ prisma
+│  │  │  │  ├─ prisma.module.ts
+│  │  │  │  └─ prisma.service.ts
+│  │  │  ├─ project
+│  │  │  │  ├─ dto
+│  │  │  │  ├─ project.controller.spec.ts
+│  │  │  │  ├─ project.controller.ts
+│  │  │  │  ├─ project.module.ts
+│  │  │  │  ├─ project.service.spec.ts
+│  │  │  │  └─ project.service.ts
+│  │  │  ├─ referral
+│  │  │  │  ├─ dto
+│  │  │  │  │  └─ query-referral.dto.ts
+│  │  │  │  ├─ referral.controller.ts
+│  │  │  │  ├─ referral.module.ts
+│  │  │  │  └─ referral.service.ts
+│  │  │  ├─ referral-code
+│  │  │  │  ├─ dto
+│  │  │  │  │  ├─ query-referral-code.dto.ts
+│  │  │  │  │  └─ update-referral-code.dto.ts
+│  │  │  │  ├─ referral-code.controller.ts
+│  │  │  │  ├─ referral-code.module.ts
+│  │  │  │  └─ referral-code.service.ts
+│  │  │  ├─ roi-calculator-lead
+│  │  │  │  ├─ dto
+│  │  │  │  │  └─ create-roi-calculator-lead.dto.ts
+│  │  │  │  ├─ roi-calculator-lead.controller.ts
+│  │  │  │  ├─ roi-calculator-lead.module.ts
+│  │  │  │  └─ roi-calculator-lead.service.ts
+│  │  │  ├─ utils
+│  │  │  │  ├─ common
+│  │  │  │  │  ├─ bangladeshTime.util.ts
+│  │  │  │  │  ├─ build-order-by.util.ts
+│  │  │  │  │  ├─ fetchData.util.ts
+│  │  │  │  │  ├─ generateReferralCode.utils.ts
+│  │  │  │  │  ├─ investor.utils.ts
+│  │  │  │  │  ├─ monthly-profit-ledgerWhereQuery.util.ts
+│  │  │  │  │  ├─ project-investment.util.ts
+│  │  │  │  │  ├─ roi-schedule.util.spec.ts
+│  │  │  │  │  └─ roi-schedule.util.ts
+│  │  │  │  └─ common types.ts
+│  │  │  └─ withdrawal-request
+│  │  │     ├─ dto
+│  │  │     │  ├─ create-withdrawal-request.dto.ts
+│  │  │     │  ├─ query-withdrawal-request.dto.ts
+│  │  │     │  └─ update-withdrawal-request.dto.ts
+│  │  │     ├─ withdrawal-request.controller.ts
+│  │  │     ├─ withdrawal-request.module.ts
+│  │  │     └─ withdrawal-request.service.ts
+│  │  ├─ test
+│  │  │  ├─ app.e2e-spec.ts
+│  │  │  ├─ auth.e2e-spec.ts
+│  │  │  ├─ demo-accounts.e2e-spec.ts
+│  │  │  ├─ jest-e2e.json
+│  │  │  ├─ mail.e2e-spec.ts
+│  │  │  └─ tsconfig.e2e.json
+│  │  ├─ tsconfig.build.json
+│  │  ├─ tsconfig.json
+│  │  └─ tsconfig.spec.json
+│  ├─ public-web
+│  │  ├─ .gitignore
+│  │  ├─ AGENTS.md
+│  │  ├─ app
+│  │  │  ├─ [lang]
+│  │  │  │  ├─ [...rest]
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  ├─ layout.tsx
+│  │  │  │  ├─ legal
+│  │  │  │  │  └─ page.tsx
+│  │  │  │  ├─ not-found.tsx
+│  │  │  │  └─ page.tsx
+│  │  │  ├─ actions.ts
+│  │  │  ├─ favicon.ico
+│  │  │  └─ globals.css
+│  │  ├─ CLAUDE.md
+│  │  ├─ components
+│  │  │  ├─ calculate-project-button.tsx
+│  │  │  ├─ language-switcher.tsx
+│  │  │  ├─ lead-capture-form.tsx
+│  │  │  ├─ project-card.tsx
+│  │  │  ├─ roi-calculator.tsx
+│  │  │  ├─ segmented-control.tsx
+│  │  │  ├─ site-footer.tsx
+│  │  │  ├─ site-header.tsx
+│  │  │  └─ sticky-cta.tsx
+│  │  ├─ eslint.config.mjs
+│  │  ├─ lib
+│  │  │  ├─ i18n
+│  │  │  │  ├─ config.ts
+│  │  │  │  ├─ dictionaries
+│  │  │  │  │  ├─ bn.ts
+│  │  │  │  │  └─ en.ts
+│  │  │  │  ├─ dictionaries.ts
+│  │  │  │  ├─ format.ts
+│  │  │  │  └─ load-dictionary.ts
+│  │  │  ├─ projects.ts
+│  │  │  ├─ rates.ts
+│  │  │  ├─ roi.ts
+│  │  │  └─ site.ts
+│  │  ├─ next-env.d.ts
+│  │  ├─ next.config.js
+│  │  ├─ package.json
+│  │  ├─ postcss.config.mjs
+│  │  ├─ proxy.ts
+│  │  ├─ public
+│  │  │  ├─ file.svg
+│  │  │  ├─ globe.svg
+│  │  │  ├─ next.svg
+│  │  │  ├─ vercel.svg
+│  │  │  └─ window.svg
+│  │  ├─ README.md
+│  │  ├─ tsconfig.json
+│  │  └─ vercel.json
+│  └─ secure-web
+│     ├─ .gitignore
+│     ├─ AGENTS.md
+│     ├─ app
+│     │  ├─ admin
+│     │  │  ├─ audit
+│     │  │  │  ├─ [id]
+│     │  │  │  │  └─ page.tsx
+│     │  │  │  ├─ page.tsx
+│     │  │  │  └─ ui.tsx
+│     │  │  ├─ change-requests
+│     │  │  │  ├─ [id]
+│     │  │  │  │  ├─ page.tsx
+│     │  │  │  │  └─ review-form.tsx
+│     │  │  │  └─ page.tsx
+│     │  │  ├─ investments
+│     │  │  │  ├─ [id]
+│     │  │  │  │  ├─ activate-form.tsx
+│     │  │  │  │  └─ page.tsx
+│     │  │  │  └─ page.tsx
+│     │  │  ├─ investors
+│     │  │  │  ├─ [id]
+│     │  │  │  │  ├─ investor-forms.tsx
+│     │  │  │  │  └─ page.tsx
+│     │  │  │  └─ page.tsx
+│     │  │  ├─ layout.tsx
+│     │  │  ├─ leads
+│     │  │  │  ├─ follow-up-toggle.tsx
+│     │  │  │  └─ page.tsx
+│     │  │  ├─ notifications
+│     │  │  │  └─ page.tsx
+│     │  │  ├─ page.tsx
+│     │  │  ├─ payments
+│     │  │  │  └─ page.tsx
+│     │  │  ├─ payouts
+│     │  │  │  ├─ batch-forms.tsx
+│     │  │  │  ├─ batches
+│     │  │  │  │  ├─ [id]
+│     │  │  │  │  │  ├─ export
+│     │  │  │  │  │  │  └─ route.ts
+│     │  │  │  │  │  └─ page.tsx
+│     │  │  │  │  └─ page.tsx
+│     │  │  │  ├─ items
+│     │  │  │  │  ├─ page.tsx
+│     │  │  │  │  ├─ prepare-button.tsx
+│     │  │  │  │  ├─ profit-run-card.tsx
+│     │  │  │  │  └─ run-profit-button.tsx
+│     │  │  │  ├─ page.tsx
+│     │  │  │  ├─ ui.tsx
+│     │  │  │  ├─ window-form.tsx
+│     │  │  │  └─ windows
+│     │  │  │     └─ [id]
+│     │  │  │        └─ page.tsx
+│     │  │  ├─ projects
+│     │  │  │  ├─ [id]
+│     │  │  │  │  ├─ edit
+│     │  │  │  │  │  └─ page.tsx
+│     │  │  │  │  └─ page.tsx
+│     │  │  │  ├─ new
+│     │  │  │  │  └─ page.tsx
+│     │  │  │  ├─ page.tsx
+│     │  │  │  └─ project-form.tsx
+│     │  │  ├─ rates
+│     │  │  │  ├─ page.tsx
+│     │  │  │  ├─ rate-forms.tsx
+│     │  │  │  └─ rates-table.tsx
+│     │  │  ├─ referrals
+│     │  │  │  ├─ codes
+│     │  │  │  │  └─ page.tsx
+│     │  │  │  ├─ investor-referrals.tsx
+│     │  │  │  ├─ page.tsx
+│     │  │  │  ├─ referral-forms.tsx
+│     │  │  │  └─ ui.tsx
+│     │  │  ├─ settings
+│     │  │  │  ├─ page.tsx
+│     │  │  │  └─ settings-form.tsx
+│     │  │  └─ staff
+│     │  │     ├─ invite-form.tsx
+│     │  │     └─ page.tsx
+│     │  ├─ api
+│     │  │  └─ auth
+│     │  │     └─ resume
+│     │  │        └─ route.ts
+│     │  ├─ dashboard
+│     │  │  ├─ invest
+│     │  │  │  ├─ invest-form.tsx
+│     │  │  │  └─ page.tsx
+│     │  │  ├─ investments
+│     │  │  │  ├─ [id]
+│     │  │  │  │  └─ pay
+│     │  │  │  │     ├─ page.tsx
+│     │  │  │  │     └─ payment-form.tsx
+│     │  │  │  └─ page.tsx
+│     │  │  ├─ layout.tsx
+│     │  │  ├─ page.tsx
+│     │  │  ├─ profile
+│     │  │  │  ├─ bank
+│     │  │  │  │  ├─ bank-form.tsx
+│     │  │  │  │  └─ page.tsx
+│     │  │  │  ├─ edit
+│     │  │  │  │  ├─ edit-form.tsx
+│     │  │  │  │  └─ page.tsx
+│     │  │  │  └─ page.tsx
+│     │  │  ├─ profit
+│     │  │  │  └─ page.tsx
+│     │  │  └─ security
+│     │  │     ├─ page.tsx
+│     │  │     └─ security-forms.tsx
+│     │  ├─ favicon.ico
+│     │  ├─ forgot-password
+│     │  │  └─ page.tsx
+│     │  ├─ globals.css
+│     │  ├─ layout.tsx
+│     │  ├─ login
+│     │  │  └─ page.tsx
+│     │  ├─ page.tsx
+│     │  ├─ reset-password
+│     │  │  └─ page.tsx
+│     │  ├─ set-password
+│     │  │  └─ page.tsx
+│     │  ├─ signup
+│     │  │  ├─ complete
+│     │  │  │  └─ page.tsx
+│     │  │  ├─ page.tsx
+│     │  │  └─ signup-form.tsx
+│     │  ├─ staff
+│     │  │  └─ login
+│     │  │     └─ page.tsx
+│     │  └─ verification
+│     │     ├─ application-summary.tsx
+│     │     ├─ bank-fields.tsx
+│     │     ├─ bank-step.tsx
+│     │     ├─ document-zone.tsx
+│     │     ├─ documents-step.tsx
+│     │     ├─ edit
+│     │     │  └─ page.tsx
+│     │     ├─ header.tsx
+│     │     ├─ investment-step.tsx
+│     │     ├─ nominee-step.tsx
+│     │     ├─ page.tsx
+│     │     ├─ personal-step.tsx
+│     │     ├─ schema.ts
+│     │     ├─ ui.tsx
+│     │     ├─ verification-wizard.tsx
+│     │     └─ wizard-loader.tsx
+│     ├─ CLAUDE.md
+│     ├─ components
+│     │  ├─ admin
+│     │  │  ├─ action-button.tsx
+│     │  │  ├─ document-preview.tsx
+│     │  │  ├─ document.tsx
+│     │  │  ├─ labels.tsx
+│     │  │  └─ list-controls.tsx
+│     │  ├─ auth-fields.tsx
+│     │  ├─ auth-shell.tsx
+│     │  ├─ dashboard
+│     │  │  ├─ form.tsx
+│     │  │  ├─ labels.tsx
+│     │  │  ├─ nav-items.ts
+│     │  │  ├─ nav.tsx
+│     │  │  ├─ shell.tsx
+│     │  │  └─ ui.tsx
+│     │  ├─ demo-logins-panel.tsx
+│     │  ├─ forgot-password-form.tsx
+│     │  ├─ login-form.tsx
+│     │  ├─ registry-shell.tsx
+│     │  ├─ set-password-form.tsx
+│     │  └─ sign-out-button.tsx
+│     ├─ eslint.config.mjs
+│     ├─ lib
+│     │  ├─ admin.ts
+│     │  ├─ api-error.ts
+│     │  ├─ api.ts
+│     │  ├─ audit.ts
+│     │  ├─ client-api.ts
+│     │  ├─ demo-logins.ts
+│     │  ├─ files.ts
+│     │  ├─ format.ts
+│     │  ├─ investor.ts
+│     │  ├─ ip-allowlist.ts
+│     │  ├─ leads.ts
+│     │  ├─ list-query.ts
+│     │  ├─ notifications.ts
+│     │  ├─ payout-progress.ts
+│     │  ├─ payouts.ts
+│     │  ├─ phone.ts
+│     │  ├─ profit-run.ts
+│     │  ├─ public-web.ts
+│     │  ├─ referrals.ts
+│     │  ├─ safe-next.ts
+│     │  ├─ server-api.ts
+│     │  ├─ session.ts
+│     │  ├─ staff.ts
+│     │  └─ submit.ts
+│     ├─ next.config.ts
+│     ├─ package.json
+│     ├─ postcss.config.mjs
+│     ├─ proxy.ts
+│     ├─ public
+│     │  ├─ auth
+│     │  │  ├─ arrow-right.svg
+│     │  │  ├─ checkbox-check.svg
+│     │  │  ├─ created-check.svg
+│     │  │  ├─ doc-file.svg
+│     │  │  ├─ doc-nid.svg
+│     │  │  ├─ doc-photo.svg
+│     │  │  ├─ error-x.svg
+│     │  │  ├─ field-error.svg
+│     │  │  ├─ honeycomb-emblem.svg
+│     │  │  ├─ honeycomb-mark.svg
+│     │  │  ├─ honeycomb-seal.svg
+│     │  │  ├─ lock-secondary.svg
+│     │  │  └─ lock.svg
+│     │  ├─ file.svg
+│     │  ├─ globe.svg
+│     │  ├─ next.svg
+│     │  ├─ vercel.svg
+│     │  ├─ verify
+│     │  │  ├─ arrow-left.svg
+│     │  │  ├─ arrow-right-white.svg
+│     │  │  ├─ cancel-x.svg
+│     │  │  ├─ chevron-down.svg
+│     │  │  ├─ declaration.svg
+│     │  │  ├─ field-error.svg
+│     │  │  ├─ field-lock.svg
+│     │  │  ├─ file-doc.svg
+│     │  │  ├─ file-image.svg
+│     │  │  ├─ header-lock.svg
+│     │  │  ├─ header-mark.svg
+│     │  │  ├─ info.svg
+│     │  │  ├─ ready-check.svg
+│     │  │  ├─ shield-note.svg
+│     │  │  ├─ step-check.svg
+│     │  │  ├─ tier-shield.svg
+│     │  │  ├─ upload.svg
+│     │  │  └─ zone-complete.svg
+│     │  └─ window.svg
+│     ├─ README.md
+│     ├─ tsconfig.json
+│     └─ vercel.json
+├─ docker-compose.yml
+├─ docs
+│  ├─ backend-requests.md
+│  └─ browser-checklist.md
+├─ folder structure.txt
+├─ package-lock.json
+├─ package.json
+├─ packages
+│  ├─ contracts
+│  │  ├─ package.json
+│  │  ├─ src
+│  │  │  ├─ admin.ts
+│  │  │  ├─ auditLog.ts
+│  │  │  ├─ auth.ts
+│  │  │  ├─ business-settings.ts
+│  │  │  ├─ common.ts
+│  │  │  ├─ demo-accounts.ts
+│  │  │  ├─ disbursementBatch.ts
+│  │  │  ├─ disbursementItem.ts
+│  │  │  ├─ incomingPayment.ts
+│  │  │  ├─ investment-bulk-create.ts
+│  │  │  ├─ investment.ts
+│  │  │  ├─ investmentDocument.ts
+│  │  │  ├─ investor-bulk-import.ts
+│  │  │  ├─ investor.ts
+│  │  │  ├─ investorBankAccount.ts
+│  │  │  ├─ investorEditRequest.ts
+│  │  │  ├─ investorKycDocument.ts
+│  │  │  ├─ monthlyProfitLedger.ts
+│  │  │  ├─ monthlyRateSetting.ts
+│  │  │  ├─ nominee.ts
+│  │  │  ├─ notification.ts
+│  │  │  ├─ payoutWindow.ts
+│  │  │  ├─ project.ts
+│  │  │  ├─ referral.ts
+│  │  │  ├─ referralCode.ts
+│  │  │  ├─ roi-calculator-lead.ts
+│  │  │  └─ withdrawal-request.ts
+│  │  └─ tsconfig.json
+│  └─ db
+│     ├─ index.ts
+│     ├─ package.json
+│     ├─ prisma
+│     │  ├─ dbclean.ts
+│     │  ├─ migrations
+│     │  │  ├─ 20260928051454_
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20260930122220_lengthen_nominee_nid_urls
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261004102045_
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261004120000_add_project_updated_audit_action
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261005043436_
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261005120406_
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261005122031_
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261007072215_
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261008000000_add_investment_remarks
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261010085451_
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261010090232_
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261010090334_
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261011000000_add_incoming_payment_updated
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261014101728_minimum_investment_defalt_value
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261017104524_add_total_active_investment_in_project_and_investor_and_added_closed_and_rejected
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261018111038_added_deactivated_in_investor_s_status
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261019112006_editable_investor
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261019121652_make_optional_all_editable_field
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261020042146_forget_to_remove_fullname
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261020090453_added_investor_action_in_admin_notification
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261025071208_
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261025120000_add_monthly_rate_updated_audit_action
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261026051004_add_new_model_investor_edit_request
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261026102026_modified_investor_edit_request
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261029092716_changed_decimal_value_for_rate
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261029093510_audit_log_target_id_varchar
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261104073803_
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261104090000_contract_parties
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261105113310_add_disbursement_item_remark_updated
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261107071741_changed_disbursement_schema_and_added_payoutwindow_and_batch
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261108061929_add_payout_window_created_audit_action
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261108062819_remove_unique_restrain_from_period_month_field_in_payoutwindow_model
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261108100000_roi_schedule_withdrawals
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261108110322_added_2_field_month_year_in_payout_window
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261108110743_month_enum
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261108154000_add_payout_window_updated_audit_action
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261109122622_add_disbursement_batch_deleted_audit_action
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261110000000_add_business_settings_audit_actions
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261110051902_
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261110112044_business_settings
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261112113854_referral_code_and_referral_model_changed
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261114061713_add_referral_updated_audit_action
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261114120000_add_referral_code_updated_audit_action
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261115074539_add_project_rate_in_project
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261115172151_monthly_rate_setting_per_project
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261118090000_add_investor_bulk_import_rejected_audit_action
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261118100000_add_investor_bulk_imported_audit_action
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261118120000_remove_installments
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261119100000_add_investment_bulk_created_audit_action
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261119100000_investor_application_rejection
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261119101000_add_investment_bulk_create_rejected_audit_action
+│     │  │  │  └─ migration.sql
+│     │  │  ├─ 20261126062758_update_schema
+│     │  │  │  └─ migration.sql
+│     │  │  └─ migration_lock.toml
+│     │  ├─ schema.prisma
+│     │  └─ seed.ts
+│     └─ scripts
+├─ pnpm-lock.yaml
+├─ pnpm-workspace.yaml
+├─ README.md
+├─ render.yaml
+└─ turbo.json
+
+Generated on: 2026-11-26 13:12:07
+(Excludes: node_modules, .git, dist, .next, .turbo, coverage, .env*, apps/api/storage, *.tsbuildinfo, and other build artifacts)

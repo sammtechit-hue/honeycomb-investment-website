@@ -23,6 +23,8 @@ import { ReferralCodeModule } from './referral-code/referral-code.module';
 import { InvestmentDocumentModule } from './investment-document/investment-document.module';
 import { FilesModule } from './files/files.module';
 import { MonthlyProfitLedgerModule } from './monthly-profit-ledger/monthly-profit-ledger.module';
+import { InvestorNotificationModule } from './investor-notification/investor-notification.module';
+import { InvestorNotificationPreferenceModule } from './investor-notification-preference/investor-notification-preference.module';
 
 @Module({
   imports: [
@@ -56,6 +58,8 @@ import { MonthlyProfitLedgerModule } from './monthly-profit-ledger/monthly-profi
     InvestmentDocumentModule,
     FilesModule,
     MonthlyProfitLedgerModule,
+    InvestorNotificationModule,
+    InvestorNotificationPreferenceModule,
   ],
   controllers: [AppController],
   providers: [AppService],
