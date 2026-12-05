@@ -39,6 +39,11 @@ export function buildMonthlyProfitLedgerWhere({
                 ...(max !== undefined && { lte: max }),
             },
         }),
+        profitAmount: {
+            gt: 0,
+            ...((min !== undefined) && { gte: min }),
+            ...((max !== undefined) && { lte: max }),
+        },
         ...((periodFrom !== undefined || periodTo !== undefined) && {
             ...(periodFrom !== undefined && {
                 cycleStart: { gte: periodFrom },

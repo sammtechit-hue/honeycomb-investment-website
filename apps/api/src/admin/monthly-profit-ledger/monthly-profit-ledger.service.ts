@@ -11,14 +11,22 @@ import {
     InvestmentType,
     Prisma,
     AdminNotificationType,
+    InvestorNotificationType,
 } from '@investment-platform/db';
 import { buildOrderBy } from '../../utils/common/build-order-by.util';
 import { fetchData } from '../../utils/common/fetchData.util';
 import { buildMonthlyProfitLedgerWhere } from '../../utils/common/monthly-profit-ledgerWhereQuery.util';
+import {
+    fillTemplate,
+    pickTemplate,
+} from '../../utils/common/notification-template.util';
 import { addDays, addMonths, fmt, getDhakaDateOnly, toDateOnly, toOrd } from '../../utils/common/bangladeshTime.util';
 
 
 const ROUND_HALF_UP = 4; //তৃতীয় ঘরের সংখ্যা ৫ বা তার বেশি হলে দ্বিতীয় ঘর বাড়াবে।
+
+// Key of the monthly profit copy inside `BusinessSettings.notificationTemplates`.
+const PROFIT_TEMPLATE_KEY = 'monthly_profit_cycle';
 
 // Fields returned by both admin monthly-profit-ledger endpoints (list + detail),
 // so the two views can never drift apart.
@@ -202,18 +210,20 @@ export class MonthlyProfitLedgerService {
     // For creating All MonthlyProfitLedger's Data for every Investor
     //-----------------------------------------------------------------
     async createMonthlyLedger() {
-        const today = getDhakaDateOnly();
-        // const today = new Date('2026-10-11T20:30:00Z')
-        // const today = new Date('2026-11-11T20:30:00Z')
-        // const today = new Date('2026-12-11T20:30:00Z')
-        // const today = new Date('2027-01-11T20:30:00Z')
+        const currentMonth = String(getDhakaDateOnly().getUTCMonth() + 1).padStart(2, '0');
+        const currentYear = getDhakaDateOnly().getUTCFullYear();
+
 
 
         // Expected to run on the configured cycle day (Bangladesh date); a mismatch only logs a warning.
         // Fetch setcycleday from the active BusinessSettings row.
         const settings = await this.prisma.businessSettings.findFirst({
             where: { isActive: true },
-            select: { setcycleday: true, countingStartAfterDays: true },
+            select: {
+                setcycleday: true,
+                countingStartAfterDays: true,
+                notificationTemplates: true,
+            },
         });
 
         if (!settings?.setcycleday) {
@@ -222,9 +232,25 @@ export class MonthlyProfitLedgerService {
             );
         }
 
+        // Admin-edited copy for the profit notification; the built-in wording
+        // below is used when the template is missing or malformed.
+        const profitTemplate = pickTemplate(
+            settings.notificationTemplates,
+            PROFIT_TEMPLATE_KEY,
+        );
+
         const setcycleday = settings.setcycleday ??
             this.config.get('CYCLE_DAY', { infer: true }) ?? 11;
+        // console.log(setcycleday)
 
+        // const today = new Date(`${currentYear}-${currentMonth}-${setcycleday}T00:00:00.000Z`);
+        // const today = new Date('2026-10-11T00:00:00.000Z')
+        // const today = new Date('2026-11-11T20:30:00Z')
+        // const today = new Date('2026-12-11T20:30:00Z')
+        const today = new Date('2027-01-11T20:30:00Z')
+
+
+        // console.log(today)
         if (today.getUTCDate() !== setcycleday) {
             this.logger.warn(
                 `Profit cycle job should run on the ${setcycleday}th (got ${today.getUTCDate()}th) — continuing anyway`,
@@ -457,7 +483,7 @@ export class MonthlyProfitLedgerService {
         // transaction so a run leaves either all of its bookkeeping or none.
         let created = 0;
 
-        
+
         if (
             candidates.length > 0 ||
             projectsMissingRate.size > 0 ||
@@ -491,6 +517,117 @@ export class MonthlyProfitLedgerService {
                             clickLink: '/admin/monthly-profit-ledger',
                         },
                     });
+
+                    // ================================================================
+                    // NOTIFY INVESTORS ABOUT THE PROFIT THEY EARNED
+                    // createMany returns no ids, so re-read the rows for the cycles
+                    // just processed (one row per investmentId + cycleStart).
+                    // Only positive profit gets a notification — a final cycle
+                    // clamped to zero days must not send "profit 0.00" — and the
+                    // database applies that filter instead of the app.
+                    // ================================================================
+                    const cycleLedgers = await tx.monthlyProfitLedger.findMany({
+                        where: {
+                            profitAmount: { gt: 0 },
+                            OR: candidates.map((candidate) => ({
+                                investmentId: candidate.investmentId,
+                                cycleStart: candidate.cycleStart as Date,
+                            })),
+                            // [
+                            //   { investmentId: 101, cycleStart: "2024-01-01" }, // string at runtime, typed as Date
+                            //   { investmentId: 102, cycleStart: "2024-02-15" },
+                            //   { investmentId: 103, cycleStart: "2024-03-10" },
+                            // ]
+                        },
+                        select: {
+                            id: true,
+                            cycleStart: true,
+                            cycleEnd: true,
+                            profitAmount: true,
+                            investmentId: true,
+                            investment: {
+                                select: {
+                                    investorId: true,
+                                    project: { select: { name: true } },
+                                },
+                            },
+                        },
+                    });
+
+                    if (cycleLedgers.length > 0) {
+                        // A missing preference row means the type is enabled.
+                        const preferences =
+                            await tx.investorNotificationPreference.findMany({
+                                where: {
+                                    investorId: {
+                                        in: cycleLedgers.map(
+                                            (ledger) => ledger.investment.investorId,
+                                        ),
+                                    },
+                                    type: 'monthly_profit_cycle_generated',
+                                },
+                                select: { investorId: true, isEnabled: true },
+                            });
+
+                        const preferenceByInvestor = new Map(
+                            preferences.map((preference) => [
+                                preference.investorId,
+                                preference.isEnabled,
+                            ]),
+                        );
+
+                        const investorNotifications = cycleLedgers
+                            .filter(
+                                (ledger) =>
+                                    preferenceByInvestor.get(
+                                        ledger.investment.investorId,
+                                    ) ?? true,
+                            )
+                            .map((ledger) => {
+                                const projectName =
+                                    ledger.investment.project?.name ?? '';
+                                const profitAmount =
+                                    ledger.profitAmount.toFixed(2);
+                                const templateVars = {
+                                    profitAmount: `${profitAmount} BDT`,
+                                    projectName,
+                                    cycleStart: fmt(ledger.cycleStart),
+                                    cycleEnd: fmt(ledger.cycleEnd),
+                                };
+
+                                return {
+                                    type: 'monthly_profit_cycle_generated' as InvestorNotificationType,
+                                    title: profitTemplate?.title
+                                        ? fillTemplate(
+                                            profitTemplate.title,
+                                            templateVars,
+                                        )
+                                        : `Profit of ${profitAmount} BDT added`,
+                                    message: (
+                                        profitTemplate?.message
+                                            ? fillTemplate(
+                                                profitTemplate.message,
+                                                templateVars,
+                                            )
+                                            : `Your investment${projectName
+                                                ? ` in ${projectName}`
+                                                : ''
+                                            } earned ${profitAmount} BDT profit ` +
+                                            `for the cycle ${templateVars.cycleStart} to ${templateVars.cycleEnd}. ` +
+                                            'The amount has been added to your monthly profit ledger.'
+                                    ).slice(0, 500),
+                                    referenceId: ledger.id,
+                                    clickLink: '/dashboard/profit',
+                                    investorId: ledger.investment.investorId,
+                                };
+                            });
+
+                        if (investorNotifications.length > 0) {
+                            await tx.investorNotification.createMany({
+                                data: investorNotifications,
+                            });
+                        }
+                    }
                 }
 
                 // ====================================================================
