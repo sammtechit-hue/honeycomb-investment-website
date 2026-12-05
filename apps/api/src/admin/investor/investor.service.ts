@@ -19,6 +19,7 @@ import {
   AuditAction,
   EditRequestStatus,
   InvestmentStatus,
+  InvestorNotificationType,
   InvestorStatus,
   LogModule,
   LogSeverity,
@@ -1423,6 +1424,39 @@ export class InvestorService {
         if (becomingActive) {
           await this.ensureReferralCode(tx, id);
         }
+
+        // ----------------------------------------------------------
+        // ------------------------- Investor notification ----------
+        // ----------------------------------------------------------
+        // An approval and a plain profile edit read differently to the investor.
+        // A missing preference row means the type is still enabled.
+        const notificationType = becomingActive
+          ? InvestorNotificationType.investor_activated
+          : InvestorNotificationType.investor_profile_updated;
+
+        const preference = await tx.investorNotificationPreference.findFirst({
+          where: { investorId: id, type: notificationType },
+          select: { isEnabled: true },
+        });
+
+        if (preference?.isEnabled !== false) {
+          await tx.investorNotification.create({
+            data: {
+              type: notificationType,
+              title: becomingActive
+                ? 'Your investor account is now active'
+                : 'Your profile was updated',
+              message: becomingActive
+                ? 'Your application has been reviewed and your investor account is now active. You can now invest from your dashboard.'
+                : 'Our team updated your profile information. Review the changes from your profile page.',
+              referenceId: updated.id,
+              clickLink: '/dashboard/profile',
+              investorId: updated.id,
+            },
+          });
+        }
+
+        
 
         // ----------------------------------------------------------
         // ------------------------- AUDITLOG -----------------------
