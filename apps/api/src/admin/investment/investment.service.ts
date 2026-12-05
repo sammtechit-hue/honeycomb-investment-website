@@ -12,6 +12,7 @@ import {
     IncomingPaymentStatus,
     InvestmentStatus,
     InvestmentType,
+    InvestorNotificationType,
     InvestorStatus,
     LogModule,
     LogSeverity,
@@ -28,6 +29,10 @@ import { InvestmentQueryDto } from './dto/query-investment.dto';
 import { investmentPeriodDisbursementError } from '@investment-platform/contracts/investment';
 import { addDays, addMonths, getDhakaDateOnly } from '../../utils/common/bangladeshTime.util';
 import { fetchData } from '../../utils/common/fetchData.util';
+import {
+    fillTemplate,
+    pickTemplate,
+} from '../../utils/common/notification-template.util';
 import { assertProjectAcceptsInvestment } from '../../utils/common/project-investment.util';
 import {
     type BulkInvestmentCreateRequest,
@@ -96,6 +101,11 @@ const PAYMENT_SORT_COLUMNS = {
     paymentAmount: 'amount',
 } as const satisfies Record<string, keyof Prisma.IncomingPaymentOrderByWithRelationInput>;
 
+
+// Key of the activation copy inside `BusinessSettings.notificationTemplates`
+// (see `DEFAULT_NOTIFICATION_TEMPLATES`). The notification's own type is
+// `investment_activated`; the template key was named for the approval it is.
+const INVESTMENT_ACTIVATED_TEMPLATE_KEY = 'investment_approved';
 
 const ALLOWED_STATUS_TRANSITIONS: Record<
     InvestmentStatus,
@@ -1034,6 +1044,80 @@ export class InvestmentService {
                 //     );
                 // }
 
+                // ----------------------------------------------------------
+                // ------------------------- Investor notification ----------
+                // ----------------------------------------------------------
+                // Only activation is announced from here: it is the moment the
+                // investor's money starts earning. Closing and payouts are
+                // announced by the disbursement flow, and a plain amount or
+                // date edit has no notification type of its own.
+                if (activating) {
+                    const notificationType =
+                        InvestorNotificationType.investment_activated;
+
+                    // A missing preference row means the type is still
+                    // enabled; the copy comes from the active settings row.
+                    const [preference, templateSettings] = await Promise.all([
+                        tx.investorNotificationPreference.findFirst({
+                            where: {
+                                investorId: updatedRow.investorId,
+                                type: notificationType,
+                            },
+                            select: { isEnabled: true },
+                        }),
+                        tx.businessSettings.findFirst({
+                            where: { isActive: true },
+                            select: { notificationTemplates: true },
+                        }),
+                    ]);
+
+                    if (preference?.isEnabled !== false) {
+                        // Admin-edited copy wins; the built-in wording below is
+                        // used when the settings row or the template is missing.
+                        const template = pickTemplate(
+                            templateSettings?.notificationTemplates,
+                            INVESTMENT_ACTIVATED_TEMPLATE_KEY,
+                        );
+
+                        const projectName = updatedRow.project?.name;
+                        // The amount that actually became active is the one the
+                        // activation branch copied into currentAmount.
+                        const amount =
+                            existingInvestment.initialAmount.toFixed(2);
+
+                        const templateVars = {
+                            projectName: projectName ?? '',
+                            amount: `${amount} BDT`,
+                        };
+
+                        await tx.investorNotification.create({
+                            data: {
+                                type: notificationType,
+                                title: template?.title
+                                    ? fillTemplate(
+                                          template.title,
+                                          templateVars,
+                                      )
+                                    : 'Your investment is now active',
+                                // `message` is VarChar(500), so admin copy is
+                                // trimmed to the column like the profit feed.
+                                message: (template?.message
+                                    ? fillTemplate(
+                                          template.message,
+                                          templateVars,
+                                      )
+                                    : `Your investment of ${amount} BDT` +
+                                      (projectName ? ` in ${projectName}` : '') +
+                                      ' is now active, so its term has started. ' +
+                                      'Track it from your investments page.'
+                                ).slice(0, 500),
+                                referenceId: updatedRow.id,
+                                clickLink: `/dashboard/investments/${updatedRow.id}`,
+                                investorId: updatedRow.investorId,
+                            },
+                        });
+                    }
+                }
 
                 // ----------------------------------------------------------
                 // ------------------------- AUDITLOG -----------------------
