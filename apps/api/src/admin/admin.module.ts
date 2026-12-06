@@ -20,9 +20,10 @@ import { PayoutWindowModule } from './payout-window/payout-window.module';
 import { BusinessSettingsModule } from './business-settings/business-settings.module';
 import { ReferralModule } from './referral/referral.module';
 import { ReferralCodeModule } from './referral-code/referral-code.module';
+import { InvestmentRenewalRequestModule } from './investment-renewal-request/investment-renewal-request.module';
 
 @Module({
-  imports: [AdminAccountModule, InvestorModule, InvestmentModule, MonthlyRateSettingModule, AuditLogModule, DisbursementBatchModule, DisbursementItemModule, IncomingPaymentModule, InvestmentDocumentModule, ProjectModule, WithdrawalRequestModule, InvestorKycDocumentModule, MonthlyProfitLedgerModule, AdminNotificationModule, RoiCalculatorLeadModule, PayoutWindowModule, BusinessSettingsModule, ReferralModule, ReferralCodeModule],
+  imports: [AdminAccountModule, InvestorModule, InvestmentModule, MonthlyRateSettingModule, AuditLogModule, DisbursementBatchModule, DisbursementItemModule, IncomingPaymentModule, InvestmentDocumentModule, ProjectModule, WithdrawalRequestModule, InvestorKycDocumentModule, MonthlyProfitLedgerModule, AdminNotificationModule, RoiCalculatorLeadModule, PayoutWindowModule, BusinessSettingsModule, ReferralModule, ReferralCodeModule, InvestmentRenewalRequestModule],
   controllers: [AdminController],
   providers: [AdminService]
 })

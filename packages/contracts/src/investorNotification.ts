@@ -16,7 +16,6 @@ import {
 export const investorNotificationTypeSchema = z.enum([
   'investment_renewal',
   'monthly_profit_cycle_generated',
-  'disbursement_item_paid',
   'investor_activated',
   'investor_profile_updated',
   'investment_activated',

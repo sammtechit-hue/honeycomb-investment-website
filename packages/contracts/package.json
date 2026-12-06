@@ -96,6 +96,10 @@
       "types": "./dist/investmentDocument.d.ts",
       "default": "./dist/investmentDocument.js"
     },
+    "./investmentRenewalRequest": {
+      "types": "./dist/investmentRenewalRequest.d.ts",
+      "default": "./dist/investmentRenewalRequest.js"
+    },
     "./investorBankAccount": {
       "types": "./dist/investorBankAccount.d.ts",
       "default": "./dist/investorBankAccount.js"
