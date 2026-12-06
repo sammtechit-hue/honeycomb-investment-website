@@ -39,6 +39,63 @@ const renewalReminderDaysSchema = z
         message: 'Reminder days must be unique',
     });
 
+// Admin-editable copy for the investor notifications, keyed by notification type
+// (e.g. "investment_renewal"). Stored as JSON on `BusinessSettings`; `{name}`
+// tokens in the copy are filled in at send time.
+const notificationTemplateSchema = z
+    .object({
+        title: z
+            .string()
+            .trim()
+            .max(200, 'Template title cannot exceed 200 characters')
+            .optional(),
+        message: z
+            .string()
+            .trim()
+            .max(1000, 'Template message cannot exceed 1000 characters')
+            .optional(),
+    })
+    .refine((template) => template.title || template.message, {
+        message: 'A template needs a title or a message',
+    });
+
+const notificationTemplatesSchema = z
+    .record(
+        z
+            .string()
+            .regex(
+                /^[A-Za-z0-9_]+$/,
+                'Template keys may only contain letters, numbers and underscores',
+            )
+            .min(1, 'Template key is required')
+            .max(50, 'Template key cannot exceed 50 characters'),
+        notificationTemplateSchema,
+    )
+    .refine((templates) => Object.keys(templates).length <= 50, {
+        message: 'At most 50 templates are allowed',
+    });
+
+export type NotificationTemplates = z.infer<typeof notificationTemplatesSchema>;
+
+// Default copy written to `notificationTemplates` when a create request omits
+// them. The `{placeholder}` tokens are filled in at send time.
+export const DEFAULT_NOTIFICATION_TEMPLATES = {
+    investment_renewal: {
+        title: 'Investment renewal in {daysLeft} days',
+        message:
+            'Your investment agreement ends on {endDate} — {daysLeft} days left. Please review your renewal options.',
+    },
+    monthly_profit_cycle: {
+        title: 'Monthly profit generated',
+        message:
+            'Your monthly profit of {profitAmount} has been generated for {projectName}.',
+    },
+    investment_approved: {
+        title: 'Investment approved',
+        message: 'Your investment in {projectName} has been approved.',
+    },
+} satisfies NotificationTemplates;
+
 // Create
 // -------------------------------------------------------------------------
 export const businessSettingsCreateInputSchema = z.object({
@@ -51,6 +108,10 @@ export const businessSettingsCreateInputSchema = z.object({
         .min(0, 'Cycle day must be at least 0').optional(),
 
     renewalReminderDays: renewalReminderDaysSchema.optional(),
+
+    notificationTemplates: notificationTemplatesSchema.default(
+        DEFAULT_NOTIFICATION_TEMPLATES,
+    ),
 
     label: businessSettingsLabelSchema.optional(),
 })
@@ -66,6 +127,8 @@ export const businessSettingsUpdateInputSchema = z.object({
     countingStartAfterDays: DaySchema.optional(),
 
     renewalReminderDays: renewalReminderDaysSchema.optional(),
+
+    notificationTemplates: notificationTemplatesSchema.optional(),
 
     label: businessSettingsLabelSchema.optional(),
     isActive: z.boolean().optional(),
