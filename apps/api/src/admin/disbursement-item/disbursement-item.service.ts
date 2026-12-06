@@ -392,7 +392,7 @@ export class DisbursementItemService {
         const [existingItem, admin, batch] = await Promise.all([
             this.prisma.disbursementItem.findUnique({
                 where: { id },
-                select: { id: true, remarks: true, investorNote: true, batchId: true },
+                select: { id: true, remarks: true, investorNote: true, batchId: true, isDisbursed: true, },
             }),
             userId
                 ? this.prisma.adminProfile.findUnique({
@@ -424,14 +424,35 @@ export class DisbursementItemService {
         const investorNote = dto.investorNote?.trim() || null;
 
         const updated = await this.prisma.$transaction(async (tx) => {
-            const updatedItem = await tx.disbursementItem.update({
-                where: { id },
+        const updatedItem = await tx.disbursementItem.update({
+            where: { id },
+            data: {
+                remarks,
+                investorNote,
+                ...(dto.batchId !== undefined && { batchId: dto.batchId }),
+                ...(dto.isDisbursed !== undefined && { isDisbursed: dto.isDisbursed }),
+            },
+        });
+
+        // Keep ledger rows in sync with the item's disbursed state.
+        // updateMany is a no-op (count = 0) when the item has no ledger rows.
+        let ledgersUpdated = 0;
+        if (
+            dto.isDisbursed !== undefined &&
+            dto.isDisbursed !== existingItem.isDisbursed
+        ) {
+            const result = await tx.monthlyProfitLedger.updateMany({
+                where: { disbursementItemId: id },
                 data: {
-                    remarks,
-                    investorNote,
-                    ...(dto.batchId !== undefined && { batchId: dto.batchId }),
+                    payoutStatus: dto.isDisbursed
+                        ? PayoutStatus.disbursed
+                        : PayoutStatus.accrued,
                 },
             });
+            ledgersUpdated = result.count;
+        }
+
+        
 
             // --------------------------------------------------------
             // ---------------------- AuditLog -------------------------

@@ -63,13 +63,6 @@ export type DisbursementItemCreateInput = z.infer<
   typeof disbursementItemCreateInputSchema
 >;
 
-export const disbursementItemUpdateInputSchema =
-  disbursementItemBaseSchema.partial();
-
-export type DisbursementItemUpdateInput = z.infer<
-  typeof disbursementItemUpdateInputSchema
->;
-
 // Admin-only partial edit: the free-form notes can change after creation and the
 // item can be attached to a disbursement batch. `null` (or an empty string for a
 // note) clears it; omitting `batchId` leaves the current batch unchanged, while
@@ -79,13 +72,16 @@ export const disbursementItemRemarkUpdateInputSchema = z.object({
     .string()
     .trim()
     .max(255, 'Remarks cannot exceed 255 characters')
-    .nullable(),
+    .nullable()
+    .optional(),
   investorNote: z
     .string()
     .trim()
     .max(255, 'investorNote cannot exceed 255 characters')
-    .nullable(),
+    .nullable()
+    .optional(),
   batchId: uuidSchema.nullable().optional(),
+  isDisbursed: z.boolean().optional(),
 });
 
 export type DisbursementItemRemarkUpdateInput = z.infer<
