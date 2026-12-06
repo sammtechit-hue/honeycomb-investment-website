@@ -21,6 +21,7 @@ import type { AuthenticatedUser } from '../auth/types/jwt-payload.interface';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildOrderBy } from '../utils/common/build-order-by.util';
 import { fetchData } from '../utils/common/fetchData.util';
+import { findInvestorId } from '../utils/common/investor.utils';
 
 // Investor-facing view — `adminNote` and `reviewedBy` stay internal.
 const RENEWAL_REQUEST_SELECT = {
@@ -56,7 +57,7 @@ export class InvestmentRenewalRequestService {
       throw new UnauthorizedException('Session is no longer valid');
     }
 
-    const investorId = user.userId;
+    const investorId = await findInvestorId(this.prisma, user.userId);
     const { search, status, investmentId, page, limit, sortBy, sortOrder } =
       query;
 
@@ -104,7 +105,7 @@ export class InvestmentRenewalRequestService {
       throw new UnauthorizedException('Session is no longer valid');
     }
 
-    const investorId = user.userId;
+    const investorId = await findInvestorId(this.prisma, user.userId);
 
     const renewalRequest = await this.prisma.investmentRenewalRequest.findFirst(
       {
@@ -132,7 +133,7 @@ export class InvestmentRenewalRequestService {
       throw new UnauthorizedException('Session is no longer valid');
     }
 
-    const investorId = user.userId;
+    const investorId = await findInvestorId(this.prisma, user.userId);
 
     const investment = await this.prisma.investment.findUnique({
       where: { id: createRenewalRequestDto.investmentId },
@@ -230,5 +231,4 @@ export class InvestmentRenewalRequestService {
       throw err;
     }
   }
-
 }

@@ -46,8 +46,8 @@ export type InvestmentRenewalRequestCreateInput = z.infer<
 
 export const investmentRenewalRequestUpdateInputSchema = z
   .object({
-    status: renewalRequestStatusSchema.exclude(['pending', 'cancelled']),
-    // status: renewalRequestStatusSchema
+    // status: renewalRequestStatusSchema.exclude(['pending', 'cancelled']),
+    status: renewalRequestStatusSchema.optional(),
     requestedPeriodMonths: requestedPeriodMonthsSchema.optional(),
     rejectionReason: z
       .string()
