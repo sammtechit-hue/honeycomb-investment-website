@@ -23,7 +23,7 @@ import { buildOrderBy } from '../utils/common/build-order-by.util';
 import { fetchData } from '../utils/common/fetchData.util';
 import { findInvestorId } from '../utils/common/investor.utils';
 
-// Investor-facing view — `adminNote` and `reviewedBy` stay internal.
+// Investor-facing view — `adminNote` stays internal.
 const RENEWAL_REQUEST_SELECT = {
   id: true,
   status: true,
@@ -143,6 +143,7 @@ export class InvestmentRenewalRequestService {
         investorId: true,
         investmentPeriodMonths: true,
         disbursementPeriod: true,
+        agreementEndDate: true,
         investor: { select: { fullname: true } },
       },
     });
@@ -158,6 +159,16 @@ export class InvestmentRenewalRequestService {
     if (investment.status !== InvestmentStatus.active) {
       throw new BadRequestException(
         'Only active investments can be renewed.',
+      );
+    }
+
+    // The request snapshots the current term, which the model requires.
+    const previousPeriodMonths = investment.investmentPeriodMonths;
+    const previousAgreementEndDate = investment.agreementEndDate;
+
+    if (previousPeriodMonths === null || previousAgreementEndDate === null) {
+      throw new BadRequestException(
+        'This investment is missing its current term details and cannot be renewed.',
       );
     }
 
@@ -195,6 +206,8 @@ export class InvestmentRenewalRequestService {
             investorId,
             requestedPeriodMonths: createRenewalRequestDto.requestedPeriodMonths,
             status: RenewalRequestStatus.pending,
+            previousPeriodMonths,
+            previousAgreementEndDate,
           },
           select: RENEWAL_REQUEST_SELECT,
         });

@@ -1338,9 +1338,11 @@ model InvestmentRenewalRequest {
 
     // What the investor wants for the renewed term. Null = same as current.
     requestedPeriodMonths  Int     @map("requested_period_months")
+    
+    previousPeriodMonths  Int     
+    previousAgreementEndDate DateTime @db.Date
 
     // Admin review
-    reviewedBy      String?   @map("reviewed_by") @db.Uuid // User.id of the admin
     reviewedAt      DateTime? @map("reviewed_at")
     rejectionReason String?   @map("rejection_reason") @db.VarChar(500) // shown to the investor
     adminNote       String?   @map("admin_note") @db.VarChar(500)      // internal

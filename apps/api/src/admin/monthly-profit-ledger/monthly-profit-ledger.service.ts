@@ -243,11 +243,11 @@ export class MonthlyProfitLedgerService {
             this.config.get('CYCLE_DAY', { infer: true }) ?? 11;
         // console.log(setcycleday)
 
-        // const today = new Date(`${currentYear}-${currentMonth}-${setcycleday}T00:00:00.000Z`);
+        const today = new Date(`${currentYear}-${currentMonth}-${setcycleday}T00:00:00.000Z`);
         // const today = new Date('2026-10-11T00:00:00.000Z')
         // const today = new Date('2026-11-11T20:30:00Z')
         // const today = new Date('2026-12-11T20:30:00Z')
-        const today = new Date('2027-01-11T20:30:00Z')
+        // const today = new Date('2027-01-11T20:30:00Z')
 
 
         // console.log(today)

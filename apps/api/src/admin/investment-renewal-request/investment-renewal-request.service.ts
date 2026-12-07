@@ -28,9 +28,10 @@ const ADMIN_RENEWAL_REQUEST_SELECT = {
   id: true,
   status: true,
   requestedPeriodMonths: true,
+  previousPeriodMonths:true,
+  previousAgreementEndDate: true,
   rejectionReason: true,
   adminNote: true,
-  reviewedBy: true,
   reviewedAt: true,
   createdAt: true,
   updatedAt: true,
@@ -245,7 +246,6 @@ export class InvestmentRenewalRequestService {
           data: {
             status: updateRenewalRequestDto.status,
             requestedPeriodMonths: monthsToMerge,
-            reviewedBy: adminUserId ?? null,
             reviewedAt: new Date(),
             ...(updateRenewalRequestDto.rejectionReason !== undefined && {
               rejectionReason: updateRenewalRequestDto.rejectionReason,
