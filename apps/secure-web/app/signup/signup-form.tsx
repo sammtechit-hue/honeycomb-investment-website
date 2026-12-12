@@ -28,7 +28,7 @@ const signupFormSchema = z
 type SignupFormValues = z.input<typeof signupFormSchema>;
 
 const inputClass =
-  'h-10 w-full rounded-md border border-hairline bg-white px-[13px] text-sm outline-none placeholder:text-placeholder focus:border-black aria-invalid:border-black aria-invalid:shadow-[0px_0px_0px_1px_var(--color-emphasis)]';
+  'h-10 w-full rounded-md border border-hairline bg-white px-[13px] text-sm outline-none placeholder:text-placeholder focus:border-black aria-invalid:border-danger aria-invalid:shadow-[0px_0px_0px_1px_var(--color-danger)]';
 
 export function SignupForm({ termsUrl }: { termsUrl: string }) {
   const router = useRouter();
@@ -100,9 +100,9 @@ export function SignupForm({ termsUrl }: { termsUrl: string }) {
       {formError && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-[2px] bg-surface-strong p-3 shadow-[0px_0px_0px_2px_var(--color-emphasis)]"
+          className="flex items-start gap-3 rounded-[2px] bg-surface-strong p-3 shadow-[0px_0px_0px_2px_var(--color-danger)]"
         >
-          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-black">
+          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-danger">
             <Image src="/auth/error-x.svg" alt="" width={9.1} height={9.1} />
           </span>
           <p className="text-[13px] leading-[18px]">{formError}</p>
@@ -110,7 +110,7 @@ export function SignupForm({ termsUrl }: { termsUrl: string }) {
       )}
 
       <Field id="phone" label="Mobile number" error={errors.phone?.message}>
-        <div className="flex h-10 overflow-hidden rounded-md border border-hairline bg-white focus-within:border-black has-aria-invalid:border-black has-aria-invalid:shadow-[0px_0px_0px_1px_var(--color-emphasis)]">
+        <div className="flex h-10 overflow-hidden rounded-md border border-hairline bg-white focus-within:border-black has-aria-invalid:border-danger has-aria-invalid:shadow-[0px_0px_0px_1px_var(--color-danger)]">
           <span className="flex items-center border-r border-hairline bg-surface-strong pr-[13px] pl-3 text-xs leading-4 tracking-[-0.3px] text-ink">
             +880
           </span>
@@ -179,7 +179,7 @@ export function SignupForm({ termsUrl }: { termsUrl: string }) {
               aria-invalid={!!errors.acceptTerms}
               aria-describedby={errors.acceptTerms ? 'acceptTerms-error' : undefined}
               {...register('acceptTerms')}
-              className="peer size-4 cursor-pointer appearance-none rounded-[3px] border border-rule bg-white checked:border-emphasis checked:bg-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black aria-invalid:border-black"
+              className="peer size-4 cursor-pointer appearance-none rounded-[3px] border border-rule bg-white checked:border-emphasis checked:bg-emphasis focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black aria-invalid:border-danger aria-invalid:shadow-[0px_0px_0px_1px_var(--color-danger)]"
             />
             <Image
               src="/auth/checkbox-check.svg"
@@ -289,7 +289,7 @@ function PasswordInput({
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   return (
-    <p id={id} className="flex items-center gap-1 text-xs leading-5">
+    <p id={id} className="flex items-center gap-1 text-xs leading-5 text-danger">
       <Image src="/auth/field-error.svg" alt="" width={11.6667} height={11.6667} />
       {message}
     </p>

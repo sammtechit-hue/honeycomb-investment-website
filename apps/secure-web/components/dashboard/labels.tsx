@@ -5,8 +5,8 @@ import { Badge, type BadgeTone } from './ui';
 
 const INVESTMENT_STATUS: Record<InvestmentStatus, [string, BadgeTone]> = {
   pending: ['Pending review', 'muted'],
-  active: ['Active', 'solid'],
-  rejected: ['Rejected', 'outline'],
+  active: ['Active', 'success'],
+  rejected: ['Rejected', 'danger'],
   closed: ['Closed', 'outline'],
 };
 
@@ -17,8 +17,8 @@ export function InvestmentStatusBadge({ status }: { status: InvestmentStatus }) 
 
 const PAYMENT_STATUS = {
   pending: ['Payment pending', 'muted'],
-  confirmed: ['Payment confirmed', 'outline'],
-  overdue: ['Payment overdue', 'solid'],
+  confirmed: ['Payment confirmed', 'success'],
+  overdue: ['Payment overdue', 'danger'],
 } as const satisfies Record<NonNullable<Investment['incomingPayments']>['status'], [string, BadgeTone]>;
 
 export function PaymentStatusBadge({ payment }: { payment: Investment['incomingPayments'] }) {
@@ -30,7 +30,7 @@ export function PaymentStatusBadge({ payment }: { payment: Investment['incomingP
 const PAYOUT_STATE: Record<PayoutState, [string, BadgeTone]> = {
   building: ['Awaiting payout', 'muted'],
   being_paid: ['Being paid', 'outline'],
-  paid: ['Paid', 'solid'],
+  paid: ['Paid', 'success'],
 };
 
 // Awaiting payout → Being paid (in a payout the team is sending) → Paid
@@ -57,6 +57,6 @@ export function payoutLabel(period: DisbursementPeriod) {
 }
 
 export function rateLabel(investment: Pick<Investment, 'investmentType' | 'rate'>) {
-  if (investment.investmentType === 'unfixed') return 'Variable, set monthly';
+  if (investment.investmentType === 'unfixed') return 'Islamic profit sharing, set monthly';
   return investment.rate ? `Fixed ${formatRate(investment.rate)} monthly` : 'Fixed monthly rate';
 }

@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { personalSchema, type PersonalValues } from './schema';
 import { Field, StepCard, StepFooter, describedBy, inputClass } from './ui';
+import { useReportOnLeave } from './use-report-on-leave';
 
 const EMPTY: PersonalValues = { fullName: '', address: '', profession: '', workplace: '', referralCode: '' };
 
@@ -11,21 +12,26 @@ export function PersonalStep({
   initial,
   showReferral = true,
   onComplete,
+  onLeave,
 }: {
   initial: PersonalValues | null;
   // A referral code is settled on the first submission, so a resubmitted
   // application doesn't ask again.
   showReferral?: boolean;
   onComplete: (values: PersonalValues) => void;
+  onLeave?: (values: PersonalValues) => void;
 }) {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    getValues,
+    formState: { errors, isValid },
   } = useForm<PersonalValues>({
     resolver: zodResolver(personalSchema),
     defaultValues: initial ?? EMPTY,
+    mode: 'onTouched',
   });
+  useReportOnLeave(getValues, onLeave);
 
   return (
     <StepCard
@@ -101,7 +107,7 @@ export function PersonalStep({
           </Field>
         )}
 
-        <StepFooter step={1} primaryLabel="Continue" />
+        <StepFooter step={1} primaryLabel="Continue" disabled={!isValid} />
       </form>
     </StepCard>
   );

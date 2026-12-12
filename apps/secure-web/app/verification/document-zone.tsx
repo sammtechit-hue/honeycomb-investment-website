@@ -49,8 +49,8 @@ export function DocumentZone({
   // Photographs must be images; ID scans may also be PDFs.
   imagesOnly?: boolean;
   documents: Documents;
-  // Set when the user tried to submit with this zone incomplete.
-  missing: boolean;
+  // Highlights the zone as incomplete.
+  missing?: boolean;
   onChange: (key: DocumentKey, ref: DocumentRef | null) => void;
   onSessionExpired: () => void;
 }) {

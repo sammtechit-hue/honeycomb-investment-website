@@ -12,35 +12,35 @@ type Labels<T extends string> = Record<T, [string, BadgeTone]>;
 export const INVESTOR_STATUS: Labels<InvestorStatus> = {
   pending: ['Not submitted', 'outline'],
   uploaded_kyc: ['Awaiting review', 'solid'],
-  rejected: ['Sent back', 'outline'],
-  active: ['Active', 'muted'],
-  suspended: ['Suspended', 'outline'],
+  rejected: ['Sent back', 'danger'],
+  active: ['Active', 'success'],
+  suspended: ['Suspended', 'danger'],
   deactivated: ['Deactivated', 'outline'],
 };
 
 export const KYC_STATUS: Labels<VerificationStatus> = {
   pending: ['Documents to review', 'muted'],
-  verified: ['Documents verified', 'muted'],
-  rejected: ['Documents rejected', 'outline'],
+  verified: ['Documents verified', 'success'],
+  rejected: ['Documents rejected', 'danger'],
 };
 
 export const INVESTMENT_STATUS: Labels<InvestmentStatus> = {
   pending: ['Pending', 'solid'],
-  active: ['Active', 'muted'],
-  rejected: ['Rejected', 'outline'],
+  active: ['Active', 'success'],
+  rejected: ['Rejected', 'danger'],
   closed: ['Closed', 'outline'],
 };
 
 export const PAYMENT_STATUS: Labels<PaymentStatus> = {
   pending: ['To confirm', 'solid'],
-  confirmed: ['Confirmed', 'muted'],
-  overdue: ['Overdue', 'outline'],
+  confirmed: ['Confirmed', 'success'],
+  overdue: ['Overdue', 'danger'],
 };
 
 export const EDIT_REQUEST_STATUS: Labels<EditRequestStatus> = {
   PENDING: ['To review', 'solid'],
-  APPROVED: ['Approved', 'muted'],
-  REJECTED: ['Rejected', 'outline'],
+  APPROVED: ['Approved', 'success'],
+  REJECTED: ['Rejected', 'danger'],
 };
 
 // Only OPEN projects take new investments.
@@ -48,9 +48,9 @@ export const PROJECT_STATUS: Labels<ProjectStatus> = {
   OPEN: ['Open', 'solid'],
   DRAFT: ['Draft', 'outline'],
   FULL: ['Full', 'muted'],
-  PAUSED: ['Paused', 'outline'],
+  PAUSED: ['Paused', 'warning'],
   COMPLETED: ['Completed', 'muted'],
-  CANCELLED: ['Cancelled', 'outline'],
+  CANCELLED: ['Cancelled', 'danger'],
 };
 
 // Payouts. "Overdue" isn't a stored window status (see isOverdue).
@@ -62,7 +62,7 @@ export const PAYOUT_WINDOW_STATUS: Labels<PayoutWindowStatus> = {
 export const BATCH_STATUS: Labels<BatchStatus> = {
   draft: ['Draft', 'outline'],
   exported: ['Sent to bank', 'solid'],
-  confirmed: ['Paid', 'muted'],
+  confirmed: ['Paid', 'success'],
 };
 
 export const EXPORT_FORMAT: Record<ExportFormat, { label: string; hint: string }> = {

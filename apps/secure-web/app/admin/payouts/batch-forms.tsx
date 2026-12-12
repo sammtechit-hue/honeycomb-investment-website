@@ -157,7 +157,7 @@ export function AddItemsForm({ batchId, items }: { batchId: string; items: Picka
 
   return (
     <div className="flex flex-col">
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-left text-sm leading-5" style={{ minWidth: 760 }}>
           <thead className="border-b border-hairline bg-surface text-xs leading-4 tracking-[0.6px] text-muted uppercase">
             <tr>

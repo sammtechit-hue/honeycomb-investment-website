@@ -71,8 +71,10 @@ export function SetRateForm({
         : await submitJson('/api/admin/monthly-rate-setting/bulk', { ...common, projectIds: values.projectIds });
 
     if (result.ok) {
+      // The single-project API message is internal wording ("Monthly Rate
+      // Setting Created successfully"); the bulk one carries useful counts.
       const message = (result.data as { message?: string } | null)?.message;
-      setNotice(message ?? 'Rate saved.');
+      setNotice(values.projectIds.length === 1 ? 'Rate saved.' : (message ?? 'Rates saved.'));
       reset({ ...values, rate: '' });
       router.refresh();
       return;
@@ -165,6 +167,7 @@ export function RateRowActions({ id, rate, isActive }: { id: string; rate: strin
   const [value, setValue] = useState(String(Number(rate)));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmingOff, setConfirmingOff] = useState(false);
 
   async function save(body: Record<string, unknown>) {
     setBusy(true);
@@ -206,8 +209,35 @@ export function RateRowActions({ id, rate, isActive }: { id: string; rate: strin
             Cancel
           </button>
         </div>
-        {!parsed.success && <span className="text-xs leading-4 text-muted">{parsed.error.issues[0].message}</span>}
-        {error && <span className="text-xs leading-4 text-ink">{error}</span>}
+        {!parsed.success && <span className="text-xs leading-4 text-danger">{parsed.error.issues[0].message}</span>}
+        {error && <span className="text-xs leading-4 text-danger">{error}</span>}
+      </div>
+    );
+  }
+
+  // Turning a rate off can make the profit run skip the month, so it takes
+  // a second click; turning one on doesn't.
+  if (confirmingOff) {
+    return (
+      <div className="flex flex-col items-end gap-1">
+        <span className="text-xs leading-4 text-ink">Turn off? The profit run skips a month with no active rate.</span>
+        <div className="flex items-center justify-end gap-4">
+          <button type="button" disabled={busy} onClick={() => setConfirmingOff(false)} className={rowActionClass}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              await save({ isActive: false });
+              setConfirmingOff(false);
+            }}
+            className={rowActionClass}
+          >
+            {busy ? 'Saving…' : 'Yes, turn off'}
+          </button>
+        </div>
+        {error && <span className="text-xs leading-4 text-danger">{error}</span>}
       </div>
     );
   }
@@ -218,11 +248,16 @@ export function RateRowActions({ id, rate, isActive }: { id: string; rate: strin
         <button type="button" onClick={() => setEditing(true)} className={rowActionClass}>
           Change
         </button>
-        <button type="button" disabled={busy} onClick={() => save({ isActive: !isActive })} className={rowActionClass}>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => (isActive ? setConfirmingOff(true) : save({ isActive: true }))}
+          className={rowActionClass}
+        >
           {isActive ? 'Turn off' : 'Turn on'}
         </button>
       </div>
-      {error && <span className="text-xs leading-4 text-ink">{error}</span>}
+      {error && <span className="text-xs leading-4 text-danger">{error}</span>}
     </div>
   );
 }

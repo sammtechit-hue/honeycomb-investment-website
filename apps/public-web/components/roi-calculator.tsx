@@ -113,7 +113,7 @@ export function RoiCalculator({
           <label htmlFor="roi-amount" className="mb-2 block text-sm font-medium text-zinc-700">
             {t.amount}
           </label>
-          <div className="flex items-center rounded-md border border-zinc-300 bg-white focus-within:border-zinc-950 focus-within:ring-1 focus-within:ring-zinc-950">
+          <div className="flex items-center rounded-md border border-zinc-300 bg-white focus-within:border-zinc-950 focus-within:ring-1 focus-within:ring-zinc-950 has-aria-[invalid=true]:border-red-700 has-aria-[invalid=true]:ring-red-700">
             <span className="pl-3 text-zinc-500" aria-hidden="true">
               ৳
             </span>
@@ -134,7 +134,7 @@ export function RoiCalculator({
             />
           </div>
           {amountError && (
-            <p id="roi-amount-error" className="mt-1 text-xs font-medium text-zinc-950">
+            <p id="roi-amount-error" className="mt-1 text-xs font-medium text-red-700">
               {amountError}
             </p>
           )}

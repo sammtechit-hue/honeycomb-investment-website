@@ -31,12 +31,31 @@ export function FormActions({
   label,
   busyLabel = 'Submitting…',
   cancelHref,
+  confirm,
 }: {
   busy: boolean;
   label: string;
   busyLabel?: string;
   cancelHref?: string;
+  // From useConfirmStep: after a valid first submit, the button turns into
+  // a "Yes, …" second click with this message and a Cancel.
+  confirm?: { message: string; active: boolean; cancel: () => void };
 }) {
+  if (confirm?.active) {
+    return (
+      <div className="flex flex-col gap-3 border-t border-hairline pt-6 sm:flex-row sm:items-center sm:justify-end">
+        <p className="text-sm leading-5 text-ink sm:mr-auto">{confirm.message}</p>
+        <div className="flex flex-col-reverse gap-3 sm:flex-row">
+          <button type="button" onClick={confirm.cancel} disabled={busy} className={secondaryButtonClass}>
+            Cancel
+          </button>
+          <button type="submit" disabled={busy} className={primaryButtonClass}>
+            {busy ? busyLabel : `Yes, ${label.charAt(0).toLowerCase()}${label.slice(1)}`}
+          </button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col-reverse gap-3 border-t border-hairline pt-6 sm:flex-row sm:items-center sm:justify-end">
       {cancelHref && (

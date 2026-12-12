@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { nomineeFormSchema, type NomineeValues } from './schema';
 import { Field, StepCard, StepFooter, describedBy, inputClass } from './ui';
+import { useReportOnLeave } from './use-report-on-leave';
 
 const EMPTY: NomineeValues = { nomineeName: '', nomineePhone: '', relation: '' };
 
@@ -13,19 +14,24 @@ export function NomineeStep({
   initial,
   onBack,
   onComplete,
+  onLeave,
 }: {
   initial: NomineeValues | null;
   onBack: () => void;
   onComplete: (values: NomineeValues) => void;
+  onLeave?: (values: NomineeValues) => void;
 }) {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    getValues,
+    formState: { errors, isValid },
   } = useForm<NomineeValues>({
     resolver: zodResolver(nomineeFormSchema),
     defaultValues: initial ?? EMPTY,
+    mode: 'onTouched',
   });
+  useReportOnLeave(getValues, onLeave);
 
   return (
     <StepCard
@@ -51,7 +57,7 @@ export function NomineeStep({
         </Field>
 
         <Field id="nomineePhone" label="Nominee's mobile number" error={errors.nomineePhone?.message}>
-          <div className="flex h-10 overflow-hidden rounded-md border border-hairline bg-canvas focus-within:border-black has-aria-invalid:border-2 has-aria-invalid:border-emphasis">
+          <div className="flex h-10 overflow-hidden rounded-md border border-hairline bg-canvas focus-within:border-black has-aria-invalid:border-2 has-aria-invalid:border-danger">
             <span className="flex items-center border-r border-hairline bg-surface-strong px-3 text-sm text-ink">
               +880
             </span>
@@ -92,7 +98,7 @@ export function NomineeStep({
           </datalist>
         </Field>
 
-        <StepFooter step={2} onBack={onBack} primaryLabel="Continue" />
+        <StepFooter step={2} onBack={onBack} primaryLabel="Continue" disabled={!isValid} />
       </form>
     </StepCard>
   );

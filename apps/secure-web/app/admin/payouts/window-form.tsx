@@ -6,6 +6,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { payoutMonthLabelSchema } from '@investment-platform/contracts/payoutWindow';
+import { useConfirmStep } from '@/components/dashboard/confirm-step';
 import { Alert, Field, FormActions, describedBy, inputClass } from '@/components/dashboard/form';
 import type { PayoutWindow } from '@/lib/payouts';
 import { submitJson } from '@/lib/submit';
@@ -85,6 +86,11 @@ export function WindowForm({ existing, takenMonths }: { existing?: PayoutWindow;
   const [watchedMonth, watchedYear] = useWatch({ control, name: ['month', 'year'] });
   const period = periodOf({ month: watchedMonth, year: watchedYear });
   const periodTaken = /^\d{4}-\d{2}$/.test(period) && takenMonths.includes(period);
+  // A second window for a taken month needs a second click.
+  const { submit: confirmThenSubmit, confirm } = useConfirmStep(
+    `Create a second payout window for ${monthTitle(watchedMonth)} ${watchedYear}?`,
+    onSubmit,
+  );
 
   async function onSubmit(values: Values) {
     setSubmitError(null);
@@ -131,7 +137,11 @@ export function WindowForm({ existing, takenMonths }: { existing?: PayoutWindow;
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
+    <form
+      onSubmit={handleSubmit(periodTaken && mode === 'create' ? confirmThenSubmit : onSubmit)}
+      noValidate
+      className="flex flex-col gap-5"
+    >
       {submitError && (
         <Alert>
           <p>{submitError}</p>
@@ -166,7 +176,7 @@ export function WindowForm({ existing, takenMonths }: { existing?: PayoutWindow;
         </Field>
       </div>
       {periodTaken && (
-        <p role="status" className="rounded-md border border-hairline bg-surface p-3 text-sm leading-5 text-ink">
+        <p role="status" className="rounded-md bg-warning-soft p-3 text-sm leading-5 text-warning">
           {monthTitle(watchedMonth)} {watchedYear} already has a payout window. Check you aren’t creating it twice.
         </p>
       )}
@@ -198,6 +208,7 @@ export function WindowForm({ existing, takenMonths }: { existing?: PayoutWindow;
         busy={isSubmitting}
         label={existing ? 'Save window' : 'Create window'}
         busyLabel="Saving…"
+        confirm={periodTaken && mode === 'create' ? confirm : undefined}
       />
     </form>
   );
