@@ -88,6 +88,10 @@
       "types": "./dist/investorNotificationPreference.d.ts",
       "default": "./dist/investorNotificationPreference.js"
     },
+    "./adminInvestorNotification": {
+      "types": "./dist/adminInvestorNotification.d.ts",
+      "default": "./dist/adminInvestorNotification.js"
+    },
     "./investorKycDocument": {
       "types": "./dist/investorKycDocument.d.ts",
       "default": "./dist/investorKycDocument.js"

@@ -19,6 +19,7 @@ export const investorNotificationTypeSchema = z.enum([
   'investor_activated',
   'investor_profile_updated',
   'investment_activated',
+  'investor_selected_notification',
 ]);
 
 // ============================================================================
@@ -75,3 +76,6 @@ export const runRenewalRemindersInputSchema = z.object({
 export type RunRenewalRemindersInput = z.infer<
   typeof runRenewalRemindersInputSchema
 >;
+
+
+

@@ -292,6 +292,7 @@ enum InvestorNotificationType {
     investor_activated
     investor_profile_updated // profile edit / approved / rejected / status change
     investment_activated // Investment status -> active
+    investor_selected_notification // admin-selected custom notification for specific investors
     // incoming_payment_confirmed // IncomingPayment status -> confirmed
 }
 
