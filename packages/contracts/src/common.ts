@@ -10,7 +10,7 @@ export const percentSchema = z
   .coerce
   .number()
   .min(0, 'Rate cannot be negative')
-  .max(100, 'Rate cannot exceed 100%')
+  .max(9.99, 'Rate cannot exceed 9.99%')
   .transform((val) => Math.round(val * 100) / 100);
 
 export const incomingPaymentMethodSchema = z.enum(

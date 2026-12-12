@@ -55,6 +55,11 @@ const envSchema = z.object({
   // leaves countingStartAfterDays empty. Same 1–28 range as the settings field.
   COUNTING_START_AFTER_DAYS: z.coerce.number().int().min(0).default(10),
   CYCLE_DAY: z.coerce.number().int().min(1).max(28).default(11),
+
+  // A broadcast investor notification writes one row per investor, so the
+  // inserts are chunked. This is the number of rows per createMany statement:
+  // larger = fewer round trips, smaller = shorter statements/locks.
+  NOTIFICATION_INSERT_CHUNK_SIZE: z.coerce.number().int().min(1).default(1000),
   // Number of reverse proxies in front of the API (nginx = 1). Required for
   // req.ip to be the real client IP, which the admin IP allowlist and rate
   // limiting depend on. 0 = connect directly (dev).

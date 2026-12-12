@@ -88,6 +88,10 @@
       "types": "./dist/investorNotificationPreference.d.ts",
       "default": "./dist/investorNotificationPreference.js"
     },
+    "./adminInvestorNotification": {
+      "types": "./dist/adminInvestorNotification.d.ts",
+      "default": "./dist/adminInvestorNotification.js"
+    },
     "./investorKycDocument": {
       "types": "./dist/investorKycDocument.d.ts",
       "default": "./dist/investorKycDocument.js"
@@ -95,6 +99,10 @@
     "./investmentDocument": {
       "types": "./dist/investmentDocument.d.ts",
       "default": "./dist/investmentDocument.js"
+    },
+    "./investmentRenewalRequest": {
+      "types": "./dist/investmentRenewalRequest.d.ts",
+      "default": "./dist/investmentRenewalRequest.js"
     },
     "./investorBankAccount": {
       "types": "./dist/investorBankAccount.d.ts",

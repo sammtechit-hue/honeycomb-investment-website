@@ -105,6 +105,7 @@ export class BusinessSettingsService {
             setcycleday,
             countingStartAfterDays,
             renewalReminderDays,
+            notificationTemplates,
             label,
         } = createBusinessSettingsDto;
 
@@ -125,6 +126,10 @@ export class BusinessSettingsService {
                     ...(setcycleday !== undefined && { setcycleday }),
                     ...(countingStartAfterDays !== undefined && { countingStartAfterDays }),
                     ...(renewalReminderDays !== undefined && { renewalReminderDays }),
+                    ...(notificationTemplates !== undefined && {
+                        notificationTemplates:
+                            notificationTemplates as Prisma.InputJsonValue,
+                    }),
                     ...(label !== undefined && { label }),
                 },
             });
@@ -185,6 +190,7 @@ export class BusinessSettingsService {
             setcycleday,
             countingStartAfterDays,
             renewalReminderDays,
+            notificationTemplates,
             label,
             isActive,
         } = updateBusinessSettingsDto;
@@ -216,6 +222,7 @@ export class BusinessSettingsService {
                 setcycleday,
                 countingStartAfterDays,
                 renewalReminderDays,
+                notificationTemplates,
                 label,
                 isActive,
             ].every((value) => value === undefined)
@@ -230,6 +237,10 @@ export class BusinessSettingsService {
             ...(setcycleday !== undefined && { setcycleday }),
             ...(countingStartAfterDays !== undefined && { countingStartAfterDays }),
             ...(renewalReminderDays !== undefined && { renewalReminderDays }),
+            ...(notificationTemplates !== undefined && {
+                notificationTemplates:
+                    notificationTemplates as Prisma.InputJsonValue,
+            }),
             ...(label !== undefined && { label }),
             ...(isActive !== undefined && { isActive }),
         };
@@ -289,6 +300,7 @@ function toBusinessSettingsSnapshot(businessSettings: {
     setcycleday: number | null;
     countingStartAfterDays: number | null;
     renewalReminderDays: number[];
+    notificationTemplates: Prisma.JsonValue | null;
     label: string | null;
     isActive: boolean;
 }) {
@@ -297,6 +309,7 @@ function toBusinessSettingsSnapshot(businessSettings: {
         setcycleday: businessSettings.setcycleday,
         countingStartAfterDays: businessSettings.countingStartAfterDays,
         renewalReminderDays: businessSettings.renewalReminderDays,
+        notificationTemplates: businessSettings.notificationTemplates,
         label: businessSettings.label,
         isActive: businessSettings.isActive,
     };

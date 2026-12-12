@@ -288,10 +288,11 @@ enum LogStatus {
 enum InvestorNotificationType {
     investment_renewal // investment nearing its end / renewal reminder
     monthly_profit_cycle_generated // MonthlyProfitLedger row created for the cycle
-    disbursement_item_paid // DisbursementItem paied for the investor
+    // disbursement_item_paid // DisbursementItem paied for the investor
     investor_activated
     investor_profile_updated // profile edit / approved / rejected / status change
     investment_activated // Investment status -> active
+    investor_selected_notification // admin-selected custom notification for specific investors
     // incoming_payment_confirmed // IncomingPayment status -> confirmed
 }
 
@@ -1337,10 +1338,12 @@ model InvestmentRenewalRequest {
     status RenewalRequestStatus @default(pending)
 
     // What the investor wants for the renewed term. Null = same as current.
-    requestedPeriodMonths  Int?     @map("requested_period_months")
+    requestedPeriodMonths  Int     @map("requested_period_months")
+    
+    previousPeriodMonths  Int     
+    previousAgreementEndDate DateTime @db.Date
 
     // Admin review
-    reviewedBy      String?   @map("reviewed_by") @db.Uuid // User.id of the admin
     reviewedAt      DateTime? @map("reviewed_at")
     rejectionReason String?   @map("rejection_reason") @db.VarChar(500) // shown to the investor
     adminNote       String?   @map("admin_note") @db.VarChar(500)      // internal

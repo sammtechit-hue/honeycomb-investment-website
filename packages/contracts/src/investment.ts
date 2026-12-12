@@ -186,7 +186,7 @@ export const investmentAdminCreateInputSchema = investmentCreateFieldsSchema
     // rate is intentionally excluded — it is derived from the project's
     // configured rate / monthly rate setting, never supplied by the admin.
     investmentDate: dateSchema,
-    agreementEndDate: dateSchema.optional(),
+    // agreementEndDate: dateSchema.optional(),
     agreementPlace: z.string().trim().max(150).optional(),
     deedOffical: z.string().trim().optional(),
     deedGoverment: z.string().trim().optional(),

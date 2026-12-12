@@ -19,6 +19,7 @@ import {
   AuditAction,
   EditRequestStatus,
   InvestmentStatus,
+  InvestorNotificationType,
   InvestorStatus,
   LogModule,
   LogSeverity,
@@ -564,10 +565,8 @@ export class InvestorService {
   }
 
   // ----------------------------------------------------------
-  // ---------------- reviewInvestorEditRequests --------------
+  // ---------------- Merge investor Edit Request --------------
   // ----------------------------------------------------------
-  // Merge investor Edit Request
-  // ----------------------------------------------
   async reviewInvestorEditRequests(
     id: string,
     dto: InvestorEditRequestReviewDto,
@@ -678,6 +677,46 @@ export class InvestorService {
         }
 
         // ----------------------------------------------------------
+        // ------------------------- Investor notification ----------
+        // ----------------------------------------------------------
+        // An edit request is either applied or sent back, and the investor
+        // is told which. A missing preference row means the type is still
+        // enabled, like the other investor notifications.
+        const notificationType =
+          InvestorNotificationType.investor_profile_updated;
+
+        const preference = await tx.investorNotificationPreference.findFirst({
+          where: { investorId: request.investor.id, type: notificationType },
+          select: { isEnabled: true },
+        });
+
+        if (preference?.isEnabled !== false) {
+          const reason = reviewedReviewColumns.rejectionReason?.trim();
+
+          await tx.investorNotification.create({
+            data: {
+              type: notificationType,
+              title: approving
+                ? 'Your profile changes were applied'
+                : 'Your profile change request was sent back',
+              // `message` is VarChar(500), so the admin reason is trimmed
+              // to the column like the other feeds.
+              message: (
+                approving
+                  ? 'Your requested changes have been reviewed and applied to your profile. Review them from your profile page.'
+                  : `${
+                      reason
+                        ? `Your requested changes were not applied. Reason: ${reason}`
+                        : 'Your requested changes were not applied.'
+                    } Update your information and submit it again when you are ready.`
+              ).slice(0, 500),
+              referenceId: request.investor.id,
+              clickLink: null,
+              investorId: request.investor.id,
+            },
+          });
+        }
+
         // ------------------------- AUDITLOG -----------------------
         // ----------------------------------------------------------
         await tx.auditLog.create({
@@ -1425,6 +1464,39 @@ export class InvestorService {
         }
 
         // ----------------------------------------------------------
+        // ------------------------- Investor notification ----------
+        // ----------------------------------------------------------
+        // An approval and a plain profile edit read differently to the investor.
+        // A missing preference row means the type is still enabled.
+        const notificationType = becomingActive
+          ? InvestorNotificationType.investor_activated
+          : InvestorNotificationType.investor_profile_updated;
+
+        const preference = await tx.investorNotificationPreference.findFirst({
+          where: { investorId: id, type: notificationType },
+          select: { isEnabled: true },
+        });
+
+        if (preference?.isEnabled !== false) {
+          await tx.investorNotification.create({
+            data: {
+              type: notificationType,
+              title: becomingActive
+                ? 'Your investor account is now active'
+                : 'Your profile was updated',
+              message: becomingActive
+                ? 'Your application has been reviewed and your investor account is now active. You can now invest from your dashboard.'
+                : 'Our team updated your profile information. Review the changes from your profile page.',
+              referenceId: updated.id,
+              clickLink: '/dashboard/profile',
+              investorId: updated.id,
+            },
+          });
+        }
+
+        
+
+        // ----------------------------------------------------------
         // ------------------------- AUDITLOG -----------------------
         // ----------------------------------------------------------
         await tx.auditLog.create({
@@ -1669,6 +1741,36 @@ export class InvestorService {
           );
         }
         throw e;
+      }
+
+      // ----------------------------------------------------------
+      // ----------------- Investor notification ---------------
+      // ----------------------------------------------------------
+      // A missing preference row means the type is still enabled.
+      const notificationType =
+        InvestorNotificationType.investor_profile_updated;
+
+      const preference = await tx.investorNotificationPreference.findFirst({
+        where: { investorId: updated.id, type: notificationType },
+        select: { isEnabled: true },
+      });
+
+      if (preference?.isEnabled !== false) {
+        await tx.investorNotification.create({
+          data: {
+            type: notificationType,
+            title: 'Your application was sent back',
+            // `message` is VarChar(500), so the reason is trimmed to the
+            // column like the other feeds.
+            message: (
+              `Your application was sent back for review. Reason: ${reason} ` +
+              'Update your information and submit it again when you are ready.'
+            ).slice(0, 500),
+            referenceId: updated.id,
+            clickLink: null,
+            investorId: updated.id,
+          },
+        });
       }
 
       await tx.auditLog.create({

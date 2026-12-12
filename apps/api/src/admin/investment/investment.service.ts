@@ -12,6 +12,7 @@ import {
     IncomingPaymentStatus,
     InvestmentStatus,
     InvestmentType,
+    InvestorNotificationType,
     InvestorStatus,
     LogModule,
     LogSeverity,
@@ -28,6 +29,10 @@ import { InvestmentQueryDto } from './dto/query-investment.dto';
 import { investmentPeriodDisbursementError } from '@investment-platform/contracts/investment';
 import { addDays, addMonths, getDhakaDateOnly } from '../../utils/common/bangladeshTime.util';
 import { fetchData } from '../../utils/common/fetchData.util';
+import {
+    fillTemplate,
+    pickTemplate,
+} from '../../utils/common/notification-template.util';
 import { assertProjectAcceptsInvestment } from '../../utils/common/project-investment.util';
 import {
     type BulkInvestmentCreateRequest,
@@ -96,6 +101,11 @@ const PAYMENT_SORT_COLUMNS = {
     paymentAmount: 'amount',
 } as const satisfies Record<string, keyof Prisma.IncomingPaymentOrderByWithRelationInput>;
 
+
+// Key of the activation copy inside `BusinessSettings.notificationTemplates`
+// (see `DEFAULT_NOTIFICATION_TEMPLATES`). The notification's own type is
+// `investment_activated`; the template key was named for the approval it is.
+const INVESTMENT_ACTIVATED_TEMPLATE_KEY = 'investment_approved';
 
 const ALLOWED_STATUS_TRANSITIONS: Record<
     InvestmentStatus,
@@ -301,7 +311,7 @@ export class InvestmentService {
         const {
             investorId, projectId, amount, investmentType,
             investmentPeriodMonths, disbursementPeriod,
-            investmentDate, agreementEndDate, agreementPlace,
+            investmentDate, agreementPlace,
             deedOffical, deedGoverment, chequeGiven, cashVoucharGiven,
             souvenirGiven, isSouvenirApplicable, certificateGiven,
             isCertificateApplicable, specialInstruction, status
@@ -346,8 +356,13 @@ export class InvestmentService {
             throw new NotFoundException(`Project with id ${projectId} not found`);
         }
 
-        assertProjectAcceptsInvestment(project, new Prisma.Decimal(amount));
+        const amountDecimal = new Prisma.Decimal(amount);
+        assertProjectAcceptsInvestment(project, amountDecimal);
 
+        // Only an investment created as active contributes to the cached
+        // project / investor totals. A pending row is counted once the update
+        // flow activates it, mirroring updateInvestment's activation branch.
+        const isActive = status === InvestmentStatus.active;
 
         let rate: Prisma.Decimal | undefined;
 
@@ -390,17 +405,19 @@ export class InvestmentService {
         //     rate = monthlyRate.ratePercent;
         // }
 
+        // The date the investment starts from: the admin-provided date, or
+        // today's Dhaka date when the service is called without one.
+        const effectiveInvestmentDate = investmentDate ?? getDhakaDateOnly();
+
         const data: Prisma.InvestmentCreateInput = {
-            initialAmount: new Prisma.Decimal(amount),
-            currentAmount: new Prisma.Decimal(0),
+            initialAmount: amountDecimal,
+            currentAmount: isActive ? amountDecimal : new Prisma.Decimal(0),
             withdrawnAmount: new Prisma.Decimal(0),
             investmentType,
             investmentPeriodMonths,
             disbursementPeriod,
             ...(rate !== undefined && { rate: new Prisma.Decimal(rate) }),
-            // Later slot math needs a date even if the admin omits one.
-            investmentDate: investmentDate ?? getDhakaDateOnly(),
-            ...(agreementEndDate !== undefined && { agreementEndDate }),
+            investmentDate: effectiveInvestmentDate,
             ...(agreementPlace !== undefined && { agreementPlace }),
             ...(deedOffical !== undefined && { deedOffical }),
             ...(deedGoverment !== undefined && { deedGoverment }),
@@ -409,15 +426,39 @@ export class InvestmentService {
             ...(souvenirGiven !== undefined && { souvenirGiven }),
             ...(isSouvenirApplicable !== undefined && { isSouvenirApplicable }),
             ...(certificateGiven !== undefined && { certificateGiven }),
-            ...(status !== undefined && { status }),
             ...(isCertificateApplicable !== undefined && { isCertificateApplicable }),
             ...(specialInstruction !== undefined && { specialInstruction }),
-            // A new row always starts pending; status changes go through the
-            // audited update flow, which enforces the payment/investor rules.
-            ...(status !== undefined && { status }),
+            status,
             investor: { connect: { id: investorId } },
             project: { connect: { id: projectId } },
         };
+
+        // An investment created as active starts its term immediately, so its
+        // agreement end date is derived from the investment period the same
+        // way updateInvestment derives it on activation:
+        //   investmentEnd = addDays(addMonths(countingStart, periodMonths), -1)
+        if (isActive) {
+            const settings = await this.prisma.businessSettings.findFirst({
+                where: { isActive: true },
+                select: { countingStartAfterDays: true },
+            });
+
+            // Same counting delay the ledger applies before the term starts.
+            const countingDelayDays =
+                settings?.countingStartAfterDays ??
+                this.config.get('COUNTING_START_AFTER_DAYS', { infer: true }) ??
+                10;
+
+            const countingStart = addDays(
+                effectiveInvestmentDate,
+                countingDelayDays,
+            );
+
+            data.agreementEndDate = addDays(
+                addMonths(countingStart, investmentPeriodMonths),
+                -1,
+            );
+        }
 
         try {
             const created = await this.prisma.$transaction(async (tx) => {
@@ -433,6 +474,21 @@ export class InvestmentService {
                     })
                     : null;
 
+                if (isActive) {
+                    await applyProjectTotals(
+                        tx,
+                        projectId,
+                        amountDecimal,
+                        amountDecimal,
+                    );
+
+                    await applyInvestorTotals(
+                        tx,
+                        investorId,
+                        amountDecimal,
+                        amountDecimal,
+                    );
+                }
                 // ----------------------------------------------------------
                 // ------------------------- AUDITLOG -----------------------
                 // ----------------------------------------------------------
@@ -515,7 +571,7 @@ export class InvestmentService {
             // Same fixed-rate fallback as createInvestment.
             this.prisma.businessSettings.findFirst({
                 where: { isActive: true },
-                select: { rate: true },
+                select: { rate: true, countingStartAfterDays: true },
             }),
         ]);
 
@@ -529,6 +585,12 @@ export class InvestmentService {
         const fallbackRate =
             settings?.rate ??
             new Prisma.Decimal(this.config.get('FIXED_RATE', { infer: true }));
+
+        // Same counting delay the ledger applies before the term starts.
+        const countingDelayDays =
+            settings?.countingStartAfterDays ??
+            this.config.get('COUNTING_START_AFTER_DAYS', { infer: true }) ??
+            10;
 
         // ---- Phase 1: validate every row, write nothing ----
         const prepared = rows.map((row) =>
@@ -586,9 +648,32 @@ export class InvestmentService {
                                 row,
                                 projectById.get(row.projectId)!,
                                 fallbackRate,
+                                countingDelayDays,
                             ),
                             select: INVESTMENT_ADMIN_SELECT,
                         });
+
+                        
+
+                        // Only active rows count toward the cached totals, the
+                        // same rule createInvestment follows.
+                        if (row.status === InvestmentStatus.active) {
+                            const rowAmount = new Prisma.Decimal(row.amount);
+
+                            await applyProjectTotals(
+                                tx,
+                                row.projectId,
+                                rowAmount,
+                                rowAmount,
+                            );
+
+                            await applyInvestorTotals(
+                                tx,
+                                row.investorId,
+                                rowAmount,
+                                rowAmount,
+                            );
+                        }
 
                         // ----------------------------------------------------------
                         // ------------------------- AUDITLOG -----------------------
@@ -1034,28 +1119,129 @@ export class InvestmentService {
                 //     );
                 // }
 
+                // ----------------------------------------------------------
+                // ------------------------- Investor notification ----------
+                // ----------------------------------------------------------
+                // Only activation is announced from here: it is the moment the
+                // investor's money starts earning. Closing and payouts are
+                // announced by the disbursement flow, and a plain amount or
+                // date edit has no notification type of its own.
+                if (activating) {
+                    const notificationType =
+                        InvestorNotificationType.investment_activated;
 
-                // ----------------------------------------------------------
-                // ------------------------- AUDITLOG -----------------------
-                // ----------------------------------------------------------
-                await tx.auditLog.create({
-                    data: {
-                        adminName: admin?.name ?? 'Admin',
-                        adminProfileId: admin?.id ?? null,
-                        action: AuditAction.investment_status_changed,
-                        module: LogModule.INVESTMENT,
-                        severity: LogSeverity.INFO,
-                        status: LogStatus.SUCCESS,
-                        targetLabel: `Investment Updated: ${updatedRow.id}`,
-                        targetTable: 'investments',
-                        targetId: updatedRow.id,
-                        oldValue: toInvestmentSnapshot(existingInvestment) as unknown as Prisma.InputJsonValue,
-                        newValue: toInvestmentSnapshot(updatedRow) as unknown as Prisma.InputJsonValue,
-                        ipAddress: context?.ipAddress ?? null,
-                        userAgent: context?.userAgent ?? null,
-                        sessionId: context?.sessionId ?? null,
-                    },
-                });
+                    // A missing preference row means the type is still
+                    // enabled; the copy comes from the active settings row.
+                    const [preference, templateSettings] = await Promise.all([
+                        tx.investorNotificationPreference.findFirst({
+                            where: {
+                                investorId: updatedRow.investorId,
+                                type: notificationType,
+                            },
+                            select: { isEnabled: true },
+                        }),
+                        tx.businessSettings.findFirst({
+                            where: { isActive: true },
+                            select: { notificationTemplates: true },
+                        }),
+                    ]);
+
+                    if (preference?.isEnabled !== false) {
+                        // Admin-edited copy wins; the built-in wording below is
+                        // used when the settings row or the template is missing.
+                        const template = pickTemplate(
+                            templateSettings?.notificationTemplates,
+                            INVESTMENT_ACTIVATED_TEMPLATE_KEY,
+                        );
+
+                        const projectName = updatedRow.project?.name;
+                        // The amount that actually became active is the one the
+                        // activation branch copied into currentAmount.
+                        const amount =
+                            existingInvestment.initialAmount.toFixed(2);
+
+                        const templateVars = {
+                            projectName: projectName ?? '',
+                            amount: `${amount} BDT`,
+                        };
+
+                        await tx.investorNotification.create({
+                            data: {
+                                type: notificationType,
+                                title: template?.title
+                                    ? fillTemplate(
+                                        template.title,
+                                        templateVars,
+                                    )
+                                    : 'Your investment is now active',
+                                // `message` is VarChar(500), so admin copy is
+                                // trimmed to the column like the profit feed.
+                                message: (template?.message
+                                    ? fillTemplate(
+                                        template.message,
+                                        templateVars,
+                                    )
+                                    : `Your investment of ${amount} BDT` +
+                                    (projectName ? ` in ${projectName}` : '') +
+                                    ' is now active, so its term has started. ' +
+                                    'Track it from your investments page.'
+                                ).slice(0, 500),
+                                referenceId: updatedRow.id,
+                                clickLink: `/dashboard/investments/${updatedRow.id}`,
+                                investorId: updatedRow.investorId,
+                            },
+                        });
+                    }
+                }
+
+                // Closing removes the investment from the active pool. The
+                // lifetime totals (totalInvestedAmount / totalInvestmentAmount)
+                // keep their history; only the active-amount columns lose the
+                // remaining principal, like the withdrawal flow does.
+                if (
+                    oldStatus === InvestmentStatus.active &&
+                    newStatus === InvestmentStatus.closed
+                ) {
+                    const closedActiveAmount =
+                        existingInvestment.currentAmount.neg();
+
+                    await applyProjectTotals(
+                        tx,
+                        existingInvestment.projectId,
+                        new Prisma.Decimal(0),
+                        closedActiveAmount,
+                    );
+
+
+                    await applyInvestorTotals(
+                        tx,
+                        existingInvestment.investorId,
+                        new Prisma.Decimal(0),
+                        closedActiveAmount,
+                    );
+                }
+
+                    // ----------------------------------------------------------
+                    // ------------------------- AUDITLOG -----------------------
+                    // ----------------------------------------------------------
+                    await tx.auditLog.create({
+                        data: {
+                            adminName: admin?.name ?? 'Admin',
+                            adminProfileId: admin?.id ?? null,
+                            action: AuditAction.investment_status_changed,
+                            module: LogModule.INVESTMENT,
+                            severity: LogSeverity.INFO,
+                            status: LogStatus.SUCCESS,
+                            targetLabel: `Investment Updated: ${updatedRow.id}`,
+                            targetTable: 'investments',
+                            targetId: updatedRow.id,
+                            oldValue: toInvestmentSnapshot(existingInvestment) as unknown as Prisma.InputJsonValue,
+                            newValue: toInvestmentSnapshot(updatedRow) as unknown as Prisma.InputJsonValue,
+                            ipAddress: context?.ipAddress ?? null,
+                            userAgent: context?.userAgent ?? null,
+                            sessionId: context?.sessionId ?? null,
+                        },
+                    });
 
                 return updatedRow;
             });
@@ -1271,29 +1457,47 @@ function prepareBulkInvestmentRow(
 // ----------------------------------------------------------
 // Maps one validated bulk row to a Prisma create payload. The rate is derived
 // the same way as createInvestment: project rate first, then active business
-// settings, then the FIXED_RATE default.
+// settings, then the FIXED_RATE default. An active row without an agreement
+// end date gets one derived from its investment period, like createInvestment.
 function buildBulkInvestmentData(
     row: BulkInvestmentRowInput,
     project: BulkInvestmentProject,
     fallbackRate: Prisma.Decimal,
+    countingDelayDays: number,
 ): Prisma.InvestmentCreateInput {
+    const amount = new Prisma.Decimal(row.amount);
     const rate =
         row.investmentType === InvestmentType.fixed
             ? project.projectRate ?? fallbackRate
             : undefined;
 
+    // An active investment's term starts after the same counting delay the
+    // ledger applies, so its end is:
+    //   investmentEnd = addDays(addMonths(countingStart, periodMonths), -1)
+    const agreementEndDate = row.status === InvestmentStatus.active ? addDays(
+                  addMonths(
+                      addDays(row.investmentDate, countingDelayDays),
+                      row.investmentPeriodMonths,
+                  ),
+                  -1,
+              )
+            : row.agreementEndDate;
+
     return {
-        initialAmount: new Prisma.Decimal(row.amount),
-        currentAmount: new Prisma.Decimal(row.amount),
+        initialAmount: amount,
+        // Pending rows have not activated yet, so their active amount stays at
+        // zero until the update flow activates them.
+        currentAmount:
+            row.status === InvestmentStatus.active
+                ? amount
+                : new Prisma.Decimal(0),
         withdrawnAmount: new Prisma.Decimal(0),
         investmentType: row.investmentType,
         investmentPeriodMonths: row.investmentPeriodMonths,
         disbursementPeriod: row.disbursementPeriod,
         ...(rate !== undefined && { rate }),
         investmentDate: row.investmentDate,
-        ...(row.agreementEndDate !== undefined && {
-            agreementEndDate: row.agreementEndDate,
-        }),
+        ...(agreementEndDate !== undefined && { agreementEndDate }),
         ...(row.agreementPlace !== undefined && {
             agreementPlace: row.agreementPlace,
         }),
