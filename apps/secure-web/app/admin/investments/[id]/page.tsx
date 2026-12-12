@@ -7,7 +7,13 @@ import { DocumentLink } from '@/components/admin/document';
 import { INVESTMENT_STATUS, INVESTOR_STATUS, PAYMENT_METHOD, PAYMENT_STATUS, StatusBadge } from '@/components/admin/labels';
 import { payoutLabel, rateLabel } from '@/components/dashboard/labels';
 import { Card, Notice, PageHeader } from '@/components/dashboard/ui';
-import { getInvestment, getInvestor, requireStaff, type AdminInvestment } from '@/lib/admin';
+import {
+  getActiveBusinessSettings,
+  getInvestment,
+  getInvestor,
+  requireStaff,
+  type AdminInvestment,
+} from '@/lib/admin';
 import { formatDate, formatTaka } from '@/lib/format';
 import type { InvestorStatus } from '@/lib/investor';
 import { HistoryLink } from '../../audit/ui';
@@ -41,7 +47,10 @@ export default async function AdminInvestmentPage(props: PageProps<'/admin/inves
 
   const investment = await getInvestment(id, returnTo);
   if (!investment) notFound();
-  const investor = await getInvestor(investment.investorId, returnTo);
+  const [investor, settings] = await Promise.all([
+    getInvestor(investment.investorId, returnTo),
+    getActiveBusinessSettings(returnTo),
+  ]);
   const payment = investment.incomingPayments;
   const amountMismatch = payment && Number(payment.amount) !== Number(investment.amount);
 
@@ -59,7 +68,11 @@ export default async function AdminInvestmentPage(props: PageProps<'/admin/inves
         }
       />
 
-      <StatusPanel investment={investment} investorStatus={investor?.status ?? null} />
+      <StatusPanel
+        investment={investment}
+        investorStatus={investor?.status ?? null}
+        countingDelayDays={settings?.countingStartAfterDays ?? null}
+      />
 
       <Card title="Terms">
         <Details
@@ -129,9 +142,11 @@ export default async function AdminInvestmentPage(props: PageProps<'/admin/inves
 function StatusPanel({
   investment,
   investorStatus,
+  countingDelayDays,
 }: {
   investment: AdminInvestment;
   investorStatus: InvestorStatus | null;
+  countingDelayDays: number | null;
 }) {
   const endpoint = `/api/admin/investment/${investment.id}`;
 
@@ -159,7 +174,11 @@ function StatusPanel({
               </ul>
             </Notice>
           ) : (
-            <ActivateForm investmentId={investment.id} termMonths={investment.investmentPeriodMonths} />
+            <ActivateForm
+              investmentId={investment.id}
+              termMonths={investment.investmentPeriodMonths}
+              countingDelayDays={countingDelayDays}
+            />
           )}
           {investment.status === 'pending' && (
             <div className="flex flex-col gap-2 border-t border-hairline pt-5">

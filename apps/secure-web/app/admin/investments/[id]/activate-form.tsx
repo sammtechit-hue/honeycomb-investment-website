@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useConfirmStep } from '@/components/dashboard/confirm-step';
 import { Alert, Field, FormActions, describedBy, inputClass } from '@/components/dashboard/form';
 import { submitJson } from '@/lib/submit';
 
@@ -37,7 +38,16 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
-export function ActivateForm({ investmentId, termMonths }: { investmentId: string; termMonths: number | null }) {
+export function ActivateForm({
+  investmentId,
+  termMonths,
+  countingDelayDays,
+}: {
+  investmentId: string;
+  termMonths: number | null;
+  // From the active business settings; null when none is set.
+  countingDelayDays: number | null;
+}) {
   const router = useRouter();
   const [submitError, setSubmitError] = useState<string | null>(null);
   const {
@@ -51,6 +61,10 @@ export function ActivateForm({ investmentId, termMonths }: { investmentId: strin
       agreementPlace: '',
     },
   });
+  const { submit, confirm } = useConfirmStep(
+    'Activate this investment? Its investment date becomes today and profit starts counting.',
+    onSubmit,
+  );
 
   async function onSubmit(values: Values) {
     setSubmitError(null);
@@ -71,7 +85,7 @@ export function ActivateForm({ investmentId, termMonths }: { investmentId: strin
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
+    <form onSubmit={handleSubmit(submit)} noValidate className="flex flex-col gap-5">
       {submitError && (
         <Alert>
           <p>{submitError}</p>
@@ -106,9 +120,12 @@ export function ActivateForm({ investmentId, termMonths }: { investmentId: strin
         </Field>
       </div>
       <p className="text-xs leading-4 text-muted">
-        The investment date is set to today when you activate. Profit starts 10 days after it.
+        The investment date is set to today when you activate.{' '}
+        {countingDelayDays != null
+          ? `Profit starts ${countingDelayDays} days after it (the counting delay in Settings).`
+          : 'Profit starts after the counting delay set in Settings.'}
       </p>
-      <FormActions busy={isSubmitting} label="Activate investment" busyLabel="Activating…" />
+      <FormActions busy={isSubmitting} label="Activate investment" busyLabel="Activating…" confirm={confirm} />
     </form>
   );
 }
