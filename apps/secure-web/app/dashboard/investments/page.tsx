@@ -100,8 +100,22 @@ export default async function InvestmentsPage(props: PageProps<'/dashboard/inves
           >
             {investments.map((i) => (
               <tr key={i.id}>
-                <td className={`${td} font-semibold`}>{i.project.name}</td>
-                <td className={tdNum}>{formatTaka(i.amount)}</td>
+                <td className={`${td} font-semibold`}>
+                  <Link
+                    href={`/dashboard/investments/${i.id}`}
+                    className="underline decoration-rule underline-offset-2 hover:decoration-black"
+                  >
+                    {i.project.name}
+                  </Link>
+                </td>
+                <td className={tdNum}>
+                  {formatTaka(i.initialAmount)}
+                  {Number(i.withdrawnAmount) > 0 && (
+                    <span className="block text-xs leading-4 text-muted">
+                      {formatTaka(i.currentAmount)} still invested
+                    </span>
+                  )}
+                </td>
                 <td className={td}>{rateLabel(i)}</td>
                 <td className={td}>
                   {payoutLabel(i.disbursementPeriod)}
@@ -110,8 +124,7 @@ export default async function InvestmentsPage(props: PageProps<'/dashboard/inves
                   )}
                 </td>
                 <td className={`${td} whitespace-nowrap`}>
-                  {/* The API stores the request date as a placeholder and re-stamps it on activation,
-                      so it only means "started" once active (same rule as the admin page). */}
+                  {/* The investment date is set when staff activate it, so it only means "started" then. */}
                   {i.status === 'active' || i.status === 'closed' ? formatDate(i.investmentDate) : '—'}
                 </td>
                 <td className={`${td} whitespace-nowrap`}>
