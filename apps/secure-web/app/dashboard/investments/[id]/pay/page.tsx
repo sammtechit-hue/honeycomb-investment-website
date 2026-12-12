@@ -29,7 +29,7 @@ export default async function PayPage(props: PageProps<'/dashboard/investments/[
       <PageHeader
         eyebrow="Payment"
         title={`Pay for ${investment.project.name}`}
-        description={`Investment of ${formatTaka(investment.amount)} requested on ${formatDate(investment.investmentDate)}.`}
+        description={`Investment of ${formatTaka(investment.initialAmount)} in ${investment.project.name}.`}
       />
 
       {payment ? (
@@ -52,7 +52,7 @@ export default async function PayPage(props: PageProps<'/dashboard/investments/[
           title="Payment details"
           description="Pay HoneyComb directly, usually by bank transfer, using the account details our team gave you. Then record the payment here with your receipt so we can confirm it."
         >
-          <PaymentForm investmentId={investment.id} defaultAmount={investment.amount} />
+          <PaymentForm investmentId={investment.id} defaultAmount={investment.initialAmount} />
         </FormCard>
       )}
     </>

@@ -102,7 +102,7 @@ export function ApplicationSummary({
         {investment ? (
           <>
             <Row label="Project" value={investment.project.name} />
-            <Row label="Amount" value={formatTaka(investment.amount)} mono />
+            <Row label="Amount" value={formatTaka(investment.initialAmount)} mono />
             <Row label="Rate type" value={investment.investmentType === 'fixed' ? 'Fixed rate' : 'Islamic profit sharing'} />
             <Row label="Profit payout" value={PERIOD_LABEL[investment.disbursementPeriod]} />
             <Row

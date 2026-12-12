@@ -111,7 +111,11 @@ export type AdminPaymentOnInvestment = {
 export type AdminInvestment = {
   id: string;
   investmentDate: string | null;
-  amount: string;
+  // See Investment in lib/investor: requested amount, principal still
+  // invested (0 until activation), and what's been withdrawn.
+  initialAmount: string;
+  currentAmount: string;
+  withdrawnAmount: string;
   investmentType: 'fixed' | 'unfixed';
   rate: string | null;
   investmentPeriodMonths: number | null;
@@ -145,7 +149,8 @@ export async function getInvestment(id: string, returnTo: string): Promise<Admin
 export type AdminPayment = AdminPaymentOnInvestment & {
   investmentId: string;
   investment: {
-    amount: string;
+    initialAmount: string;
+    currentAmount: string;
     status: InvestmentStatus;
     investorId: string;
     investor: { fullname: string };
@@ -223,11 +228,16 @@ async function countOf(path: string, filters: Record<string, string>, returnTo: 
 
 export async function getQueueCounts(returnTo: string) {
   const [
-    awaitingVerification,
+    newApplications,
+    resubmittedApplications,
     pendingInvestments,
     pendingPayments,
     overduePayments,
     pendingChanges,
+    pendingWithdrawals,
+    withdrawalsInNotice,
+    readyWithdrawals,
+    pendingRenewals,
     unbatched,
     draftBatches,
     sentBatches,
@@ -236,11 +246,17 @@ export async function getQueueCounts(returnTo: string) {
     recordedReferrals,
     leadsToFollowUp,
   ] = await Promise.all([
+    // A first application stays pending; a resubmitted one is uploaded_kyc.
+    countOf('/admin/investor', { status: 'pending' }, returnTo),
     countOf('/admin/investor', { status: 'uploaded_kyc' }, returnTo),
     countOf('/admin/investment', { status: 'pending' }, returnTo),
     countOf('/admin/incoming-payment', { status: 'pending' }, returnTo),
     countOf('/admin/incoming-payment', { status: 'overdue' }, returnTo),
     countOf('/admin/investor/edit-requests', { status: 'PENDING' }, returnTo),
+    countOf('/admin/withdrawal-request', { status: 'pending' }, returnTo),
+    countOf('/admin/withdrawal-request', { status: 'notice_period' }, returnTo),
+    countOf('/admin/withdrawal-request', { status: 'ready' }, returnTo),
+    countOf('/admin/investment-renewal-request', { status: 'pending' }, returnTo),
     // No "not in a batch" filter: read the items and count here.
     getAllUnbatchedItems({}, returnTo),
     countOf('/admin/disbursement-batch', { status: 'draft' }, returnTo),
@@ -254,11 +270,16 @@ export async function getQueueCounts(returnTo: string) {
     countLeadsToFollowUp(returnTo),
   ]);
   return {
-    awaitingVerification,
+    newApplications,
+    resubmittedApplications,
     pendingInvestments,
     pendingPayments,
     overduePayments,
     pendingChanges,
+    pendingWithdrawals,
+    withdrawalsInNotice,
+    readyWithdrawals,
+    pendingRenewals,
     unbatchedItems: {
       count: unbatched.rows.length,
       amount: sumTaka(unbatched.rows.map((i) => i.amount)),
@@ -359,6 +380,12 @@ export type AdminBusinessSettings = {
   rate: string | null;
   setcycleday: number | null;
   countingStartAfterDays: number | null;
+  // Days before an agreement ends that the investor gets a renewal reminder.
+  renewalReminderDays: number[];
+  // Admin-edited wording for investor notifications, keyed by template name
+  // (see NOTIFICATION_TEMPLATES in the settings form). Free JSON in the
+  // database, so read it with readTemplates.
+  notificationTemplates: unknown;
   label: string | null;
   isActive: boolean;
   createdAt: string;

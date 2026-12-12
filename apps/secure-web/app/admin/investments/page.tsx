@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { INVESTMENT_STATUS, PAYMENT_STATUS, StatusBadge, optionsOf } from '@/components/admin/labels';
 import { FilterBar, Pagination } from '@/components/admin/list-controls';
 import { payoutLabel } from '@/components/dashboard/labels';
+import { secondaryButtonClass } from '@/components/dashboard/form';
 import { Badge, Card, EmptyState, PageHeader, Table, td, tdNum, th, thNum } from '@/components/dashboard/ui';
 import { listInvestments, requireStaff } from '@/lib/admin';
 import { formatDate, formatTaka } from '@/lib/format';
@@ -27,6 +28,7 @@ export default async function AdminInvestmentsPage(props: PageProps<'/admin/inve
         eyebrow="Admin"
         title="Investments"
         description="Every investment request and top-up. Activate a request once its payment is confirmed."
+        actions={<Link href="/admin/investments/import" className={secondaryButtonClass}>Import from CSV</Link>}
       />
 
       <Card>
@@ -71,7 +73,14 @@ export default async function AdminInvestmentsPage(props: PageProps<'/admin/inve
                   </Link>
                 </td>
                 <td className={td}>{i.project.name}</td>
-                <td className={tdNum}>{formatTaka(i.amount)}</td>
+                <td className={tdNum}>
+                  {formatTaka(i.initialAmount)}
+                  {Number(i.withdrawnAmount) > 0 && (
+                    <span className="block text-xs leading-4 text-muted">
+                      {formatTaka(i.currentAmount)} still invested
+                    </span>
+                  )}
+                </td>
                 <td className={td}>
                   {payoutLabel(i.disbursementPeriod)}
                   {i.investmentPeriodMonths && (

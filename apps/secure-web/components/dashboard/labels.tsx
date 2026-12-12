@@ -1,5 +1,13 @@
 import { formatRate } from '@/lib/format';
-import type { DisbursementPeriod, Investment, InvestmentStatus, LedgerRow } from '@/lib/investor';
+import type {
+  DisbursementPeriod,
+  Investment,
+  InvestmentStatus,
+  InvestorNotificationType,
+  LedgerRow,
+  RenewalStatus,
+  WithdrawalStatus,
+} from '@/lib/investor';
 import { payoutState, type PayoutState } from '@/lib/payout-progress';
 import { Badge, type BadgeTone } from './ui';
 
@@ -60,3 +68,43 @@ export function rateLabel(investment: Pick<Investment, 'investmentType' | 'rate'
   if (investment.investmentType === 'unfixed') return 'Islamic profit sharing, set monthly';
   return investment.rate ? `Fixed ${formatRate(investment.rate)} monthly` : 'Fixed monthly rate';
 }
+
+// Shared with the admin screens, which use the same steps.
+export const WITHDRAWAL_STATUS: Record<WithdrawalStatus, [string, BadgeTone]> = {
+  pending: ['Requested', 'solid'],
+  notice_period: ['In notice period', 'warning'],
+  ready: ['Being paid', 'outline'],
+  paid: ['Paid', 'success'],
+  cancelled: ['Cancelled', 'outline'],
+  rejected: ['Rejected', 'danger'],
+};
+
+export function WithdrawalStatusBadge({ status }: { status: WithdrawalStatus }) {
+  const [label, tone] = WITHDRAWAL_STATUS[status];
+  return <Badge tone={tone}>{label}</Badge>;
+}
+
+export const RENEWAL_STATUS: Record<RenewalStatus, [string, BadgeTone]> = {
+  pending: ['Awaiting review', 'solid'],
+  approved: ['Approved', 'success'],
+  rejected: ['Not approved', 'danger'],
+  cancelled: ['Cancelled', 'outline'],
+};
+
+export function RenewalStatusBadge({ status }: { status: RenewalStatus }) {
+  const [label, tone] = RENEWAL_STATUS[status];
+  return <Badge tone={tone}>{label}</Badge>;
+}
+
+// "3 months", "1 month".
+export const monthsLabel = (n: number) => `${n} ${n === 1 ? 'month' : 'months'}`;
+
+// What each investor notification is about, in the investor's words.
+export const INVESTOR_NOTIFICATION_LABEL: Record<InvestorNotificationType, string> = {
+  investment_renewal: 'Renewal reminder',
+  monthly_profit_cycle_generated: 'Profit added',
+  investor_activated: 'Account',
+  investor_profile_updated: 'Profile',
+  investment_activated: 'Investment activated',
+  investor_selected_notification: 'Message from HoneyComb',
+};

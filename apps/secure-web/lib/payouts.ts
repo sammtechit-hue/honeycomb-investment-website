@@ -72,7 +72,7 @@ export type DisbursementItem = {
   snapshotBranchName: string | null;
   createdAt: string;
   investor: { fullname: string; status: string; user: { email: string; phone: string | null } };
-  investment: { amount: string; status: string };
+  investment: { initialAmount: string; currentAmount: string; status: string };
   batch: { slotLabel: string; batchDate: string; status: BatchStatus } | null;
 };
 
@@ -183,4 +183,37 @@ export async function getAllUnbatchedItems(
     returnTo,
   );
   return { rows: rows.filter(waitingForBatch), complete };
+}
+
+// One booked profit cycle (GET /admin/monthly-profit-ledger;
+// MONTHLY_PROFIT_LEDGER_ADMIN_SELECT in
+// apps/api/src/admin/monthly-profit-ledger/monthly-profit-ledger.service.ts).
+// The list only returns rows with a profit above zero.
+export type AdminLedgerRow = {
+  id: string;
+  cycleStart: string;
+  cycleEnd: string;
+  daysCounted: number;
+  rateApplied: string;
+  profitAmount: string;
+  payoutStatus: 'accrued' | 'disbursed';
+  principalAmount: string;
+  investmentId: string;
+  disbursementItemId: string | null;
+  createdAt: string;
+  investment: {
+    id: string;
+    initialAmount: string;
+    currentAmount: string;
+    status: string;
+    investmentDate: string | null;
+    investorId: string;
+    investor: { fullname: string; user: { email: string; phone: string | null } };
+    project: { id: string; name: string };
+  };
+  disbursementItem: { id: string; reason: string; amount: string; isDisbursed: boolean; batchId: string | null } | null;
+};
+
+export function listLedger(query: URLSearchParams, returnTo: string): Promise<Page<AdminLedgerRow>> {
+  return getPage<AdminLedgerRow>('/admin/monthly-profit-ledger', query, returnTo);
 }

@@ -1,13 +1,18 @@
 import { getActiveBusinessSettings, type AdminInvestment, type AdminMonthlyRate } from './admin';
+import { ADMIN_NOTIFICATION_PATH } from './notifications';
 import { getEvery, getPage } from './server-api';
 
 // The monthly profit run (POST /admin/monthly-profit-ledger): one ledger row
 // of profit per active investment per cycle. Payout items are made from
 // those rows, so nothing can be paid until the run has happened.
 //
-// The API only accepts the run on the cycle day (Bangladesh date), and
-// nothing runs it automatically. This module works out the cycle the next
-// run covers and checks, ahead of time, which investments it will skip.
+// Nothing runs it automatically. Whatever day it's pressed, the API books
+// the cycle that ends the day before this month's cycle day (Bangladesh
+// date). So a run from the cycle day to the month's end books the cycle
+// that just finished (a second run skips rows already there), while a run
+// before the cycle day would book a cycle that hasn't ended yet: the page
+// only offers the button from the cycle day on. This module works out that
+// cycle and checks, ahead of time, which investments the run will skip.
 // The rules mirror createMonthlyLedger in
 // apps/api/src/admin/monthly-profit-ledger/monthly-profit-ledger.service.ts.
 
@@ -17,6 +22,11 @@ type Day = Date;
 const ymd = (d: Day) => d.toISOString().slice(0, 10);
 const utc = (y: number, m: number, day: number): Day => new Date(Date.UTC(y, m, day));
 const addDays = (d: Day, n: number): Day => utc(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + n);
+// Same as the API's addMonths: the day is clamped to the target month's end.
+const addMonths = (d: Day, n: number): Day => {
+  const lastDay = utc(d.getUTCFullYear(), d.getUTCMonth() + n + 1, 0).getUTCDate();
+  return utc(d.getUTCFullYear(), d.getUTCMonth() + n, Math.min(d.getUTCDate(), lastDay));
+};
 
 export function dhakaToday(now = new Date()): Day {
   return new Date(`${now.toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' })}T00:00:00Z`);
@@ -40,15 +50,18 @@ export function cycleFor(runDate: Day, cycleDay: number): RunCycle {
   return { runDate: ymd(runDate), cycleStart: ymd(cycleStart), cycleEnd: ymd(cycleEnd), rateMonth: ymd(rateMonth) };
 }
 
-// Today if it's the cycle day, otherwise the next one.
-export function nextRunDate(today: Day, cycleDay: number): Day {
-  const thisMonth = utc(today.getUTCFullYear(), today.getUTCMonth(), cycleDay);
-  return thisMonth.getTime() >= today.getTime()
-    ? thisMonth
-    : utc(today.getUTCFullYear(), today.getUTCMonth() + 1, cycleDay);
+// The API always works from this month's cycle day.
+export function thisMonthsRunDate(today: Day, cycleDay: number): Day {
+  return utc(today.getUTCFullYear(), today.getUTCMonth(), cycleDay);
 }
 
-export type SkipReason = 'no_date' | 'not_counting_yet' | 'no_rate' | 'fixed_no_rate';
+export type SkipReason =
+  | 'no_date'
+  | 'not_counting_yet'
+  | 'no_term'
+  | 'term_finished'
+  | 'no_rate'
+  | 'fixed_no_rate';
 
 export type InvestmentCheck = {
   investment: AdminInvestment;
@@ -66,6 +79,7 @@ export function checkInvestments(
   countingDelayDays: number,
 ): InvestmentCheck[] {
   const cycleEnd = new Date(`${cycle.cycleEnd}T00:00:00Z`).getTime();
+  const cycleStart = new Date(`${cycle.cycleStart}T00:00:00Z`).getTime();
   const rated = new Set(
     rates.filter((r) => r.isActive && r.periodMonth.slice(0, 10) === cycle.rateMonth).map((r) => r.projectId),
   );
@@ -73,7 +87,12 @@ export function checkInvestments(
     const check = (skip: SkipReason | null, zeroRate = false) => ({ investment, skip, zeroRate });
     if (!investment.investmentDate) return check('no_date');
     const invested = new Date(`${investment.investmentDate.slice(0, 10)}T00:00:00Z`);
-    if (addDays(invested, countingDelayDays).getTime() > cycleEnd) return check('not_counting_yet');
+    const countingStart = addDays(invested, countingDelayDays);
+    if (countingStart.getTime() > cycleEnd) return check('not_counting_yet');
+    if (!investment.investmentPeriodMonths) return check('no_term');
+    // The term's last counting day; a term that ended before this cycle gets no row.
+    const termEnd = addDays(addMonths(countingStart, investment.investmentPeriodMonths), -1);
+    if (termEnd.getTime() < cycleStart) return check('term_finished');
     if (investment.investmentType !== 'fixed') return check(rated.has(investment.projectId) ? null : 'no_rate');
     if (investment.rate == null) return check('fixed_no_rate');
     return check(null, Number(investment.rate) === 0);
@@ -108,15 +127,14 @@ export async function getProfitRunPlan(returnTo: string): Promise<ProfitRunPlan>
   const countingDelayDays = settings.countingStartAfterDays ?? 10;
 
   const today = dhakaToday();
-  const runDate = nextRunDate(today, cycleDay);
+  const runDate = thisMonthsRunDate(today, cycleDay);
   const cycle = cycleFor(runDate, cycleDay);
 
   const [investments, rates, notifications] = await Promise.all([
     getEvery<AdminInvestment>('/admin/investment', { status: 'active', sortBy: 'createdAt', sortOrder: 'asc' }, returnTo),
     getEvery<AdminMonthlyRate>('/admin/monthly-rate-setting', { sortBy: 'periodMonth', sortOrder: 'desc' }, returnTo),
-    // Mounted at /admin-notification, not under /admin.
     getPage<RunNotification>(
-      '/admin-notification',
+      ADMIN_NOTIFICATION_PATH,
       new URLSearchParams({ type: 'monthly_profit_cycle', limit: '6', sortBy: 'createdAt', sortOrder: 'desc' }),
       returnTo,
     ),
@@ -128,7 +146,8 @@ export async function getProfitRunPlan(returnTo: string): Promise<ProfitRunPlan>
     cycleDay,
     countingDelayDays,
     today: ymd(today),
-    isRunDay: ymd(today) === cycle.runDate,
+    // From the cycle day on, the cycle the API books has ended.
+    isRunDay: today.getTime() >= runDate.getTime(),
     cycle,
     checks: checkInvestments(investments.rows, rates.rows, cycle, countingDelayDays),
     complete: investments.complete && rates.complete,

@@ -32,6 +32,74 @@ the investor edits it and resubmits. Only approved investors reach the portal.
 
 ## Open requests
 
+### Withdrawals, renewals, notifications, bulk import (found while building those screens after the `main` merge)
+secure-web now has screens for these endpoints: investor `/dashboard/investments/[id]`,
+`/dashboard/requests` and `/dashboard/notifications`; admin `/admin/withdrawals`,
+`/admin/renewals`, `/admin/investor-messages`, `/admin/profit-ledger`,
+`/admin/investors/import` and `/admin/investments/import`. Everything below
+comes from reading the code. None of it has been run against a live API yet.
+
+**Please look at these first.**
+- **Withdrawals can be requested on any investment.** `POST /withdrawal-request`
+  checks the amount against `currentAmount` and allows one open request per
+  investment. It doesn't check that the investment is active or that the
+  investor is approved. A pending investment has `currentAmount` 0, so it
+  can't be withdrawn in practice, but a closed one with money left could be.
+  The screen only offers withdrawals on active investments.
+- **The investor cancel has no id.** `PATCH /withdrawal-request` cancels the
+  investor's newest pending request. An investor with requests on two
+  investments can't choose which one to cancel, so the screen offers cancel
+  only on that newest one. Please take an id (`PATCH /withdrawal-request/:id`).
+- **`GET /withdrawal-request/:id` returns placeholder text.** The screens use
+  the list instead.
+- **Investor notifications can't be marked read, and preferences can't be
+  changed.** There's no investor route for either, so the feed shows no
+  unread state and there's no preferences screen. `isRead` is always false,
+  so the admin list doesn't show it either.
+- **Renewal reminders only go out when someone presses the button.** There's
+  no `@Cron` for `processRenewalReminders`. The controller calls
+  `POST renewal-reminders/run` "test-only", but it's the only way reminders
+  get sent, so `/admin/renewals` has a "Send renewal reminders" button.
+  Please schedule it daily, and say if the button should go. `dryRun` is
+  accepted and ignored.
+- **The profit run is accepted before the cycle day.** `main` removed the
+  cycle-day check. A run on, say, the 5th books the cycle ending the day
+  before this month's cycle day, and that cycle hasn't finished yet. The
+  button is only enabled from the cycle day onwards. Please refuse a run
+  before the cycle ends. This replaces "A missed day can't be made up" in
+  the profit run entry below, which no longer applies.
+
+**Smaller things.**
+- There's no investor route to cancel a renewal request.
+- The investor investment select has no `createdAt`, and investments an
+  investor creates no longer get an `investmentDate`, so a pending
+  investment has no date to show.
+- `minAmount`/`maxAmount` on `GET /admin/investment` filter on `currentAmount`,
+  which is 0 for pending and rejected investments. Filter on `initialAmount`,
+  or accept both.
+- `auditActionSchema` is missing `investment_bulk_created`,
+  `investment_bulk_create_rejected` and `investment_renewal_request_reviewed`,
+  so the audit log can't filter on them. It still shows their labels.
+- `investorStatusSchema` has no `deactivated`, so the investors list can't
+  filter on it.
+- The investor bulk import needs `nidFront`, `nidBack` and `photo` as URLs,
+  but `POST /files/kyc` is investor-only, so staff can't upload documents to
+  get those URLs. The import screen asks for web addresses of documents
+  hosted elsewhere. Consider a staff upload route.
+- `isFinalCycle` isn't in `MONTHLY_PROFIT_LEDGER_ADMIN_SELECT`, so the admin
+  ledger can't mark the final cycle.
+- Sending a notification to every investor (`POST /admin/investor-notification/all`)
+  is commented out. Staff can send to at most 100 chosen investors at a time.
+- Admin `POST` and `DELETE /admin/withdrawal-request` are stubs that return
+  text. Nothing calls them.
+- The `*_MAX_ROWS` and `ADMIN_NOTIFICATION_MAX_RECIPIENTS` limits come from
+  server env vars. The frontend checks against the defaults (100). If the
+  server sets a lower limit, the screen shows the API's error instead.
+- `apps/api` unit tests: 43 of 46 suites fail to load on Windows. Jest can't
+  load the ESM `@investment-platform/contracts` build, and
+  `@myriaddreamin/typst-ts-node-compiler` has no native binding. The 50 tests
+  in the 3 suites that do load all pass.
+
 ### Monthly profit run (found while building the "Run monthly profit" button)
 The button is on `/admin/payouts/items` in secure-web, as step 1 above
 "Prepare payout items". It calls `POST /admin/monthly-profit-ledger`.
@@ -43,7 +111,8 @@ warns about missing monthly rates, using a copy of the API's rules in
 - **Nothing runs it automatically.** There's no `@Cron` for the profit run
   (the only scheduled job is the auth cleanup), so profit is calculated only
   when someone presses the button.
-- **A missed day can't be made up.** The run is refused on any day but the
+- **A missed day can't be made up.** *(Out of date: `main` removed the
+  cycle-day check. See the first open request.)* The run is refused on any day but the
   cycle day ("must run on the 11th"), and it always works out the cycle from
   today's date. If nobody runs it on the 11th, that month's profit can't be
   calculated afterwards. Please schedule it on the cycle day, and allow a
@@ -424,8 +493,9 @@ The admin screens work around these for now; each workaround is noted.
   number again once it exists.
 
 ### Withdrawal endpoints
-The investor and admin `withdrawal-request` controllers are placeholders that
-return dummy text. The frontend needs:
+**Mostly done on `main`. What's left is in the first open request.**
+Originally, the investor and admin `withdrawal-request` controllers were
+placeholders that returned dummy text. The frontend needed:
 - **Investor:** list their own requests, create one, and cancel one.
 - **Admin:** list requests, approve one (with an optional notice override and reason), reject one, and mark one paid.
 
@@ -436,8 +506,9 @@ The schema and the ROI calculation (`roi-schedule.util.ts`) are already on
 These controllers have no `JwtAuthGuard` or `RolesGuard`. None of them touches
 the database yet, but each needs a guard before it does:
 `admin/admin`, `admin/investment-document`, `admin/investor-kyc-document`,
-`admin/withdrawal-request`, `investment-document`, `investor-bank-account`,
-`investor-kyc-document`, `nominee`, `notification`, `withdrawal-request`.
+`investment-document`, `investor-bank-account`, `investor-kyc-document`,
+`nominee`, `notification`. (Both `withdrawal-request` controllers have
+guards now.)
 
 ### Migration history on staging
 `main` deleted and renamed some older migrations (for example the

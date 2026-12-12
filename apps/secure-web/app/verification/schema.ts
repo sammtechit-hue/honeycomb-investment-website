@@ -262,7 +262,7 @@ type SavedApplication = {
 
 type SavedInvestment = {
   projectId: string;
-  amount: string;
+  initialAmount: string;
   investmentType: 'fixed' | 'unfixed';
   disbursementPeriod: 'monthly' | 'quarterly' | 'half_yearly' | 'yearly';
   investmentPeriodMonths: number | null;
@@ -325,7 +325,7 @@ export function fromApplication(profile: SavedApplication, investment: SavedInve
     investment: investment
       ? {
           projectId: investment.projectId,
-          amount: String(Number(investment.amount)),
+          amount: String(Number(investment.initialAmount)),
           investmentType: investment.investmentType,
           disbursementPeriod: investment.disbursementPeriod,
           investmentPeriodMonths: String(investment.investmentPeriodMonths ?? ''),

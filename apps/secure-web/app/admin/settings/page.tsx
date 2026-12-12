@@ -5,6 +5,8 @@ import { Card, Notice, PageHeader } from '@/components/dashboard/ui';
 import { canManage, getActiveBusinessSettings, requireStaff } from '@/lib/admin';
 import { formatDate, formatRate } from '@/lib/format';
 import { SettingsForm } from './settings-form';
+import { NOTIFICATION_TEMPLATES, readTemplates } from './templates';
+import { TemplatesForm } from './templates-form';
 
 export const metadata: Metadata = {
   title: 'Profit settings · HoneyComb Admin',
@@ -21,7 +23,7 @@ export default async function AdminSettingsPage() {
       <PageHeader
         eyebrow="Admin"
         title="Profit settings"
-        description="When the monthly profit is calculated and when a new investment starts earning."
+        description="When the monthly profit is calculated, when a new investment starts earning, and what investors are told."
       />
 
       {!settings && (
@@ -47,10 +49,45 @@ export default async function AdminSettingsPage() {
                 {settings.countingStartAfterDays != null ? `${settings.countingStartAfterDays} days` : '—'}
               </Item>
               <Item term="Default fixed rate">{settings.rate != null ? formatRate(settings.rate) : 'Not set'}</Item>
+              <Item term="Renewal reminders">
+                {settings.renewalReminderDays.length > 0
+                  ? `${settings.renewalReminderDays.join(', ')} days before the end`
+                  : '—'}
+              </Item>
             </dl>
           </Card>
         )
       )}
+
+      {settings &&
+        (canManage(user.role) ? (
+          <FormCard
+            title="Investor notification wording"
+            description="Leave a template empty to use the standard wording. The grey text in each box is an example."
+          >
+            <TemplatesForm settingsId={settings.id} saved={readTemplates(settings.notificationTemplates)} />
+          </FormCard>
+        ) : (
+          <Card title="Investor notification wording">
+            <dl className="flex flex-col gap-5 p-5">
+              {NOTIFICATION_TEMPLATES.map((t) => {
+                const saved = readTemplates(settings.notificationTemplates)[t.key];
+                return (
+                  <Item key={t.key} term={t.label}>
+                    {saved && (saved.title || saved.message) ? (
+                      <>
+                        <span className="block font-semibold">{saved.title || 'Standard title'}</span>
+                        <span className="block text-secondary">{saved.message || 'Standard message'}</span>
+                      </>
+                    ) : (
+                      'Standard wording'
+                    )}
+                  </Item>
+                );
+              })}
+            </dl>
+          </Card>
+        ))}
     </>
   );
 }

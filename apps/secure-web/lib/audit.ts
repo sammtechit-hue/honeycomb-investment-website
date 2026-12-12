@@ -35,6 +35,8 @@ export const ACTION_GROUPS = [
     label: 'Investors',
     actions: {
       investor_registered: 'Investor registered',
+      investor_bulk_imported: 'Investor imported',
+      investor_bulk_import_rejected: 'Investor import rejected',
       investor_kyc_uploaded: 'KYC documents uploaded',
       investor_kyc_status_changed: 'KYC status changed',
       investor_status_changed: 'Investor status changed',
@@ -101,14 +103,23 @@ export const ACTION_GROUPS = [
 type ActionsOf<G> = G extends { actions: infer A } ? keyof A & string : never;
 export type AuditAction = ActionsOf<(typeof ACTION_GROUPS)[number]>;
 
-const ACTION_LABEL: Record<string, string> = Object.assign({}, ...ACTION_GROUPS.map((g) => g.actions));
+// In the Prisma enum but not yet in auditActionSchema, so the API refuses
+// them as a filter: labelled when shown, not offered in the filter.
+const UNFILTERABLE_ACTIONS: Record<string, string> = {
+  investment_bulk_created: 'Investment imported',
+  investment_bulk_create_rejected: 'Investment import rejected',
+  investment_renewal_request_reviewed: 'Renewal request reviewed',
+};
+
+const FILTERABLE_LABEL: Record<string, string> = Object.assign({}, ...ACTION_GROUPS.map((g) => g.actions));
+const ACTION_LABEL: Record<string, string> = { ...FILTERABLE_LABEL, ...UNFILTERABLE_ACTIONS };
 
 export function actionLabel(action: string) {
   return ACTION_LABEL[action] ?? action.replace(/_/g, ' ');
 }
 
 export function isAuditAction(v: string | undefined): v is AuditAction {
-  return !!v && Object.hasOwn(ACTION_LABEL, v);
+  return !!v && Object.hasOwn(FILTERABLE_LABEL, v);
 }
 
 // What each kind of record is called, and where it lives in the admin panel.
@@ -118,6 +129,8 @@ const TARGETS: Record<string, { label: string; href?: (id: string) => string }> 
   investor_bank_accounts: { label: 'Bank account' },
   investments: { label: 'Investment', href: (id) => `/admin/investments/${id}` },
   incoming_payments: { label: 'Payment' },
+  withdrawal_requests: { label: 'Withdrawal', href: (id) => `/admin/withdrawals/${id}` },
+  investment_renewal_requests: { label: 'Renewal request', href: (id) => `/admin/renewals/${id}` },
   projects: { label: 'Project', href: (id) => `/admin/projects/${id}` },
   monthly_rate_settings: { label: 'Monthly rate', href: () => '/admin/rates' },
   BusinessSettings: { label: 'Profit settings', href: () => '/admin/settings' },

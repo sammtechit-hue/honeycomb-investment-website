@@ -1,7 +1,9 @@
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
-import { getAll, getJson, type Page } from './server-api';
+import { getAll, getJson, getPage, type Page } from './server-api';
 import { requireSessionUser, type SessionUser } from './session';
+
+export { withdrawalNoticeDays } from './withdrawal-rules';
 
 // Server-side reads for the investor dashboard. Only endpoints that the
 // API scopes to the signed-in investor are used here.
@@ -64,7 +66,12 @@ export type Investment = {
   id: string;
   projectId: string;
   project: { name: string };
-  amount: string;
+  // The amount requested (and, once active, invested).
+  initialAmount: string;
+  // Principal still invested: 0 until activation, lower after a paid
+  // withdrawal, 0 again once everything is withdrawn.
+  currentAmount: string;
+  withdrawnAmount: string;
   rate: string | null;
   investmentType: 'fixed' | 'unfixed';
   investmentPeriodMonths: number | null;
@@ -80,6 +87,12 @@ export type Investment = {
   } | null;
 };
 
+// The principal an investment is earning on right now: the requested amount
+// until it's activated, then what's left after withdrawals.
+export function principalOf(i: Pick<Investment, 'status' | 'initialAmount' | 'currentAmount'>) {
+  return i.status === 'pending' || i.status === 'rejected' ? i.initialAmount : i.currentAmount;
+}
+
 export type LedgerRow = {
   id: string;
   cycleStart: string;
@@ -89,6 +102,8 @@ export type LedgerRow = {
   profitAmount: string;
   principalAmount: string;
   payoutStatus: 'accrued' | 'disbursed';
+  // The investment's last cycle: its payout also returns the principal.
+  isFinalCycle: boolean;
   investmentId: string;
   // Set once staff put this month into a payout (see lib/payout-progress).
   disbursementItemId: string | null;
@@ -125,6 +140,116 @@ export const getOpenProjects = cache(async (returnTo: string) => {
   const now = Date.now();
   return projects.filter((p) => new Date(p.startDate).getTime() <= now);
 });
+
+// ---------------------------------------------------------------------------
+// Withdrawals (WITHDRAWAL_REQUEST_LIST_SELECT in
+// apps/api/src/withdrawal-request/withdrawal-request.service.ts)
+// ---------------------------------------------------------------------------
+
+export type WithdrawalStatus = 'pending' | 'notice_period' | 'ready' | 'paid' | 'cancelled' | 'rejected';
+
+// Still being handled: the API allows one of these per investment.
+export const OPEN_WITHDRAWAL_STATUSES: readonly WithdrawalStatus[] = ['pending', 'notice_period', 'ready'];
+
+export type Withdrawal = {
+  id: string;
+  investmentId: string;
+  requestedAmount: string;
+  requestDate: string;
+  noticePeriodDays: number;
+  noticePeriodEnd: string;
+  disbursementDate: string | null;
+  // Written by staff and shown to the investor.
+  overrideReason: string | null;
+  cancelReason: string | null;
+  status: WithdrawalStatus;
+  createdAt: string;
+  investment: {
+    id: string;
+    initialAmount: string;
+    currentAmount: string;
+    withdrawnAmount: string;
+    status: InvestmentStatus;
+    projectId: string;
+    project: { name: string };
+  };
+};
+
+export const getWithdrawals = cache((returnTo: string) =>
+  getAll<Withdrawal>('/withdrawal-request', 'sortBy=requestDate&sortOrder=desc', returnTo),
+);
+
+// The investor PATCH cancels their newest pending request (it takes no id),
+// so only that one can be offered for cancelling.
+export function cancellableWithdrawalId(withdrawals: Withdrawal[]): string | null {
+  const pending = withdrawals
+    .filter((w) => w.status === 'pending')
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return pending[0]?.id ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// Renewal requests (RENEWAL_REQUEST_SELECT in
+// apps/api/src/investment-renewal-request/investment-renewal-request.service.ts)
+// ---------------------------------------------------------------------------
+
+export type RenewalStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+export type RenewalRequest = {
+  id: string;
+  status: RenewalStatus;
+  // The extra months asked for (staff may change it when approving).
+  requestedPeriodMonths: number;
+  rejectionReason: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  investmentId: string;
+  investment: {
+    id: string;
+    initialAmount: string;
+    currentAmount: string;
+    status: InvestmentStatus;
+    agreementEndDate: string | null;
+    project: { id: string; name: string };
+  };
+};
+
+export const getRenewalRequests = cache((returnTo: string) =>
+  getAll<RenewalRequest>('/investment-renewal-request', 'sortBy=createdAt&sortOrder=desc', returnTo),
+);
+
+// ---------------------------------------------------------------------------
+// Notifications (investor-notification.service findAll). Read-only: the API
+// has no route to mark one as read.
+// ---------------------------------------------------------------------------
+
+export const INVESTOR_NOTIFICATION_TYPES = [
+  'investment_renewal',
+  'monthly_profit_cycle_generated',
+  'investor_activated',
+  'investor_profile_updated',
+  'investment_activated',
+  'investor_selected_notification',
+] as const;
+
+export type InvestorNotificationType = (typeof INVESTOR_NOTIFICATION_TYPES)[number];
+
+export type InvestorNotification = {
+  id: string;
+  type: InvestorNotificationType;
+  title: string;
+  message: string | null;
+  referenceId: string | null;
+  clickLink: string | null;
+  isRead: boolean;
+  readAt: string | null;
+  createdAt: string;
+};
+
+export function getNotifications(query: URLSearchParams, returnTo: string): Promise<Page<InvestorNotification>> {
+  return getPage<InvestorNotification>('/investor-notification', query, returnTo);
+}
 
 export type EditRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 

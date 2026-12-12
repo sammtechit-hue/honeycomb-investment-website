@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Badge, Card, EmptyState, PageHeader } from '@/components/dashboard/ui';
-import { requireStaff } from '@/lib/admin';
+import { canManage, requireStaff } from '@/lib/admin';
 import { formatDate, formatTime } from '@/lib/format';
 import { PAGE_SIZE } from '@/lib/list-query';
 import {
@@ -13,6 +13,7 @@ import {
   paymentInvestments,
 } from '@/lib/notifications';
 import { SimplePagination, linkClass, one, pageParam } from '../payouts/ui';
+import { PurgeButton } from './purge-button';
 
 export const metadata: Metadata = {
   title: 'Notifications · HoneyComb Admin',
@@ -26,7 +27,7 @@ const fieldClass =
 const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' });
 
 export default async function AdminNotificationsPage(props: PageProps<'/admin/notifications'>) {
-  await requireStaff(PATH);
+  const user = await requireStaff(PATH);
   const params = await props.searchParams;
   const search = (one(params.q) ?? '').trim().slice(0, 150);
   const rawType = one(params.type);
@@ -79,6 +80,7 @@ export default async function AdminNotificationsPage(props: PageProps<'/admin/no
         eyebrow="Admin"
         title="Notifications"
         description="What the platform has told the team: new applications and investments, payments, investor updates and payout runs."
+        actions={canManage(user.role) ? <PurgeButton /> : undefined}
       />
 
       <Card>

@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { INVESTOR_STATUS, KYC_STATUS, StatusBadge, optionsOf } from '@/components/admin/labels';
 import { FilterBar, Pagination } from '@/components/admin/list-controls';
 import { CategoryBadge } from '@/components/dashboard/category-badge';
+import { secondaryButtonClass } from '@/components/dashboard/form';
 import { Card, EmptyState, PageHeader, Table, td, tdNum, th, thNum } from '@/components/dashboard/ui';
-import { listInvestors, requireStaff } from '@/lib/admin';
+import { canManage, listInvestors, requireStaff } from '@/lib/admin';
 import { formatDate, formatTaka } from '@/lib/format';
 import type { InvestorStatus } from '@/lib/investor';
 import { parseListQuery } from '@/lib/list-query';
@@ -16,10 +17,10 @@ export const metadata: Metadata = {
 const PATH = '/admin/investors';
 // The API's status filter doesn't accept "deactivated" yet, so it isn't
 // offered as a filter; deactivated investors still show under "All".
-const STATUSES = ['uploaded_kyc', 'rejected', 'pending', 'active', 'suspended'] as const satisfies readonly InvestorStatus[];
+const STATUSES = ['pending', 'uploaded_kyc', 'rejected', 'active', 'suspended'] as const satisfies readonly InvestorStatus[];
 
 export default async function InvestorsPage(props: PageProps<'/admin/investors'>) {
-  await requireStaff(PATH);
+  const user = await requireStaff(PATH);
   const query = parseListQuery(await props.searchParams, STATUSES, 'all', { sortBy: 'createdAt', sortOrder: 'desc' });
   const { data: investors, meta } = await listInvestors(query.api, PATH);
 
@@ -29,6 +30,7 @@ export default async function InvestorsPage(props: PageProps<'/admin/investors'>
         eyebrow="Admin"
         title="Investors"
         description="Everyone who has signed up. Open an investor to review their documents and approve them."
+        actions={canManage(user.role) && <Link href="/admin/investors/import" className={secondaryButtonClass}>Import from CSV</Link>}
       />
 
       <Card>

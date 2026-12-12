@@ -30,8 +30,23 @@ const schema = z.object({
       (v) => v === '' || (Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= MAX_RATE),
       `Between 0 and ${MAX_RATE}%`,
     ),
+  renewalReminderDays: z
+    .string()
+    .trim()
+    .refine((v) => parseReminderDays(v) !== null, 'Whole days from 1 to 365, separated by commas, each once (up to 31)'),
   label: z.string().trim().max(200, 'Up to 200 characters'),
 });
+
+// "15, 7, 3" → [15, 7, 3]; null when any entry isn't a valid day or repeats.
+// Same limits as renewalReminderDaysSchema in the contracts.
+function parseReminderDays(value: string): number[] | null {
+  const parts = value.split(',').map((p) => p.trim()).filter(Boolean);
+  if (parts.length < 1 || parts.length > 31) return null;
+  if (!parts.every((p) => /^\d+$/.test(p))) return null;
+  const days = parts.map(Number);
+  if (days.some((d) => d < 1 || d > 365) || new Set(days).size !== days.length) return null;
+  return days;
+}
 type Values = z.infer<typeof schema>;
 
 const str = (v: number | string | null | undefined) => (v == null ? '' : String(Number(v)));
@@ -44,6 +59,8 @@ export function SettingsForm({ settings }: { settings: AdminBusinessSettings | n
     setcycleday: str(settings?.setcycleday) || '11',
     countingStartAfterDays: str(settings?.countingStartAfterDays) || '10',
     rate: str(settings?.rate),
+    // The database default when a row doesn't set them.
+    renewalReminderDays: (settings?.renewalReminderDays ?? [15, 7, 3]).join(', '),
     label: settings?.label ?? '',
   };
   const {
@@ -61,6 +78,7 @@ export function SettingsForm({ settings }: { settings: AdminBusinessSettings | n
       setcycleday: Number(values.setcycleday),
       countingStartAfterDays: Number(values.countingStartAfterDays),
       rate: values.rate === '' ? undefined : Number(values.rate),
+      renewalReminderDays: parseReminderDays(values.renewalReminderDays) ?? undefined,
       label: values.label || undefined,
     };
 
@@ -153,6 +171,23 @@ export function SettingsForm({ settings }: { settings: AdminBusinessSettings | n
           aria-describedby={describedBy('rate', errors.rate?.message, 'hint')}
           {...register('rate')}
           className={`${inputClass} tabular-nums sm:max-w-[200px]`}
+        />
+      </Field>
+
+      <Field
+        id="renewalReminderDays"
+        label="Renewal reminders (days before the agreement ends)"
+        hint="Investors get a reminder this many days before their agreement ends, e.g. 15, 7, 3. Reminders are sent when staff press “Send renewal reminders” on Renewals."
+        error={errors.renewalReminderDays?.message}
+      >
+        <input
+          id="renewalReminderDays"
+          inputMode="numeric"
+          autoComplete="off"
+          aria-invalid={!!errors.renewalReminderDays}
+          aria-describedby={describedBy('renewalReminderDays', errors.renewalReminderDays?.message, 'hint')}
+          {...register('renewalReminderDays')}
+          className={`${inputClass} tabular-nums sm:max-w-[280px]`}
         />
       </Field>
 

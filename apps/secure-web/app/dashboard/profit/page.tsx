@@ -73,7 +73,7 @@ export default async function ProfitPage(props: PageProps<'/dashboard/profit'>) 
                 <option value="">All investments</option>
                 {investments.map((i) => (
                   <option key={i.id} value={i.id}>
-                    {i.project.name} — {formatTaka(i.amount)}
+                    {i.project.name} — {formatTaka(i.initialAmount)}
                   </option>
                 ))}
               </select>
@@ -126,7 +126,7 @@ export default async function ProfitPage(props: PageProps<'/dashboard/profit'>) 
               <tr key={p.investment.id}>
                 <td className={td}>
                   {p.investment.project.name}
-                  <span className="block text-xs leading-4 text-muted">{formatTaka(p.investment.amount)} invested</span>
+                  <span className="block text-xs leading-4 text-muted">{formatTaka(p.investment.currentAmount)} invested</span>
                 </td>
                 <td className={td}>{payoutLabel(p.investment.disbursementPeriod)}</td>
                 <td className={tdNum}>

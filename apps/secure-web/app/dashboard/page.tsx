@@ -19,7 +19,7 @@ import {
   thNum,
 } from '@/components/dashboard/ui';
 import { daysUntil, formatCycle, formatDate, formatRate, formatTaka, sumTaka } from '@/lib/format';
-import { getInvestments, getLedger, requireInvestor, type InvestorProfile } from '@/lib/investor';
+import { getInvestments, getLedger, principalOf, requireInvestor, type InvestorProfile } from '@/lib/investor';
 import { months, payoutState } from '@/lib/payout-progress';
 
 const linkClass = 'text-sm leading-5 text-secondary underline decoration-rule underline-offset-2 hover:text-black';
@@ -58,7 +58,7 @@ export default async function OverviewPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Active investment"
-          value={formatTaka(sumTaka(active.map((i) => i.amount)))}
+          value={formatTaka(sumTaka(active.map((i) => i.currentAmount)))}
           hint={`Across ${active.length} active ${active.length === 1 ? 'investment' : 'investments'}`}
         />
         <StatCard label="Profit paid" value={formatTaka(received)} hint="Paid into your bank account" />
@@ -109,7 +109,7 @@ export default async function OverviewPage() {
             {investments.slice(0, 5).map((i) => (
               <tr key={i.id}>
                 <td className={td}>{i.project.name}</td>
-                <td className={tdNum}>{formatTaka(i.amount)}</td>
+                <td className={tdNum}>{formatTaka(principalOf(i))}</td>
                 <td className={td}>{payoutLabel(i.disbursementPeriod)}</td>
                 <td className={td}>
                   <PaymentStatusBadge payment={i.incomingPayments} />

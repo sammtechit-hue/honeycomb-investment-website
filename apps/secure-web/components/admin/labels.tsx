@@ -10,8 +10,10 @@ import type { CodeState } from '@/lib/referrals';
 type Labels<T extends string> = Record<T, [string, BadgeTone]>;
 
 export const INVESTOR_STATUS: Labels<InvestorStatus> = {
-  pending: ['Not submitted', 'outline'],
-  uploaded_kyc: ['Awaiting review', 'solid'],
+  // The API leaves a first application at pending and moves a resubmitted
+  // one to uploaded_kyc; both are waiting for review.
+  pending: ['Awaiting review', 'solid'],
+  uploaded_kyc: ['Resubmitted', 'solid'],
   rejected: ['Sent back', 'danger'],
   active: ['Active', 'success'],
   suspended: ['Suspended', 'danger'],
@@ -76,6 +78,13 @@ export const REFERRAL_CODE_STATE: Labels<CodeState> = {
   used: ['Used', 'muted'],
   replaced: ['Replaced', 'outline'],
   expired: ['Expired', 'outline'],
+};
+
+// What a payout item pays. Profit is the usual case, so only the others get a badge.
+export const ITEM_TYPE: Record<'roi' | 'principal_withdrawal' | 'referral_bonus', string> = {
+  roi: 'Profit',
+  principal_withdrawal: 'Withdrawal',
+  referral_bonus: 'Referral bonus',
 };
 
 export const PAYMENT_METHOD: Record<PaymentMethod, string> = {
