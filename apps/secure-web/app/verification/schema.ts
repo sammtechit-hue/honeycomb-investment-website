@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { toLatinDigits } from '@/lib/amount-words';
 import {
   accountNameSchema,
   accountNumberSchema,
@@ -98,7 +99,8 @@ export type BankValues = z.infer<typeof bankFormSchema>;
 
 // The first investment, submitted with the application. Kept as strings for
 // the form; the project minimum is checked in the step, which has the list.
-export const parseAmount = (value: string) => Number(value.replace(/,/g, ''));
+// Accepts Bangla digits too ("১,০০০" → 1000).
+export const parseAmount = (value: string) => Number(toLatinDigits(value).replace(/[,\s]/g, ''));
 
 export const investmentFormSchema = z
   .object({

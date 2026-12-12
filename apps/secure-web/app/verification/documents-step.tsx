@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { type FormEvent, type ReactNode } from 'react';
 import { DocumentZone, type Slot } from './document-zone';
 import { DOCUMENT_KEYS, type DocumentKey, type DocumentRef, type Documents } from './schema';
 import { Alert, StepCard, StepFooter } from './ui';
@@ -58,12 +58,10 @@ export function DocumentsStep({
   onSubmit: () => void;
   onSessionExpired: () => void;
 }) {
-  const [attempted, setAttempted] = useState(false);
   const missing = DOCUMENT_KEYS.filter((key) => !documents[key]);
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    setAttempted(true);
     if (missing.length === 0) onSubmit();
   }
 
@@ -88,18 +86,15 @@ export function DocumentsStep({
             slots={zone.slots}
             imagesOnly={zone.imagesOnly}
             documents={documents}
-            missing={attempted && zone.slots.some((slot) => !documents[slot.key])}
             onChange={onChange}
             onSessionExpired={onSessionExpired}
           />
         ))}
 
-        {attempted && missing.length > 0 && (
-          <Alert>
-            <p>
-              Upload all {DOCUMENT_KEYS.length} documents to continue — {missing.length} still missing.
-            </p>
-          </Alert>
+        {missing.length > 0 && (
+          <p className="text-xs leading-4 text-muted">
+            Upload all {DOCUMENT_KEYS.length} documents to submit — {missing.length} still missing.
+          </p>
         )}
         {submitError && <Alert>{submitError}</Alert>}
 
@@ -118,6 +113,7 @@ export function DocumentsStep({
           primaryIcon
           busy={submitting}
           busyLabel="Submitting…"
+          disabled={missing.length > 0}
         />
       </form>
     </StepCard>

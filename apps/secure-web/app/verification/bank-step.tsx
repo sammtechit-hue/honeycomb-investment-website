@@ -6,20 +6,26 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { BankFields, EMPTY_BANK } from './bank-fields';
 import { bankFormSchema, type BankValues } from './schema';
 import { StepCard, StepFooter } from './ui';
+import { useReportOnLeave } from './use-report-on-leave';
 
 export function BankStep({
   initial,
   onBack,
   onComplete,
+  onLeave,
 }: {
   initial: BankValues | null;
   onBack: () => void;
   onComplete: (values: BankValues) => void;
+  onLeave?: (values: BankValues) => void;
 }) {
   const form = useForm<BankValues>({
     resolver: zodResolver(bankFormSchema),
     defaultValues: initial ?? EMPTY_BANK,
+    // Errors show on blur, since a disabled Continue can't reveal them.
+    mode: 'onTouched',
   });
+  useReportOnLeave(form.getValues, onLeave);
 
   return (
     <StepCard
@@ -42,7 +48,7 @@ export function BankStep({
           </div>
         </div>
 
-        <StepFooter step={3} onBack={onBack} primaryLabel="Continue" />
+        <StepFooter step={3} onBack={onBack} primaryLabel="Continue" disabled={!form.formState.isValid} />
       </form>
     </StepCard>
   );

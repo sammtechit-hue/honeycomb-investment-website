@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 // Investor Verification – Bank Details / Documents").
 
 export const inputClass =
-  'h-10 w-full rounded-md border border-hairline bg-canvas px-[13px] text-sm text-ink outline-none placeholder:text-placeholder focus:border-black aria-invalid:border-2 aria-invalid:border-emphasis aria-invalid:px-3';
+  'h-10 w-full rounded-md border border-hairline bg-canvas px-[13px] text-sm text-ink outline-none placeholder:text-placeholder focus:border-black aria-invalid:border-2 aria-invalid:border-danger aria-invalid:px-3';
 
 export function StepCard({
   eyebrow,
@@ -86,7 +86,7 @@ export function describedBy(id: string, error?: string, hint?: string) {
 
 export function FieldError({ id, message }: { id?: string; message?: string }) {
   return (
-    <p id={id} className="flex items-start gap-1 text-xs leading-4 text-ink">
+    <p id={id} className="flex items-start gap-1 text-xs leading-4 text-danger">
       <Image src="/auth/field-error.svg" alt="" width={11.6667} height={11.6667} className="mt-0.5 shrink-0" />
       {message}
     </p>
@@ -97,9 +97,9 @@ export function Alert({ children }: { children: ReactNode }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-3 rounded-[2px] bg-surface-strong p-3 text-[13px] leading-[18px] text-black shadow-[0px_0px_0px_2px_var(--color-emphasis)]"
+      className="flex items-start gap-3 rounded-[2px] bg-surface-strong p-3 text-[13px] leading-[18px] text-black shadow-[0px_0px_0px_2px_var(--color-danger)]"
     >
-      <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-black">
+      <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-danger">
         <Image src="/auth/error-x.svg" alt="" width={9.1} height={9.1} />
       </span>
       <div className="flex flex-col gap-2">{children}</div>
@@ -114,6 +114,7 @@ export function StepFooter({
   primaryIcon,
   busy,
   busyLabel,
+  disabled,
 }: {
   step: number;
   onBack?: () => void;
@@ -121,6 +122,8 @@ export function StepFooter({
   primaryIcon?: boolean;
   busy?: boolean;
   busyLabel?: string;
+  /** Step isn't complete yet — the primary button stays off until it is. */
+  disabled?: boolean;
 }) {
   return (
     <div className="flex items-center justify-between gap-3 border-t border-hairline pt-6">
@@ -142,8 +145,8 @@ export function StepFooter({
       </p>
       <button
         type="submit"
-        disabled={busy}
-        className="flex h-10 items-center gap-2 rounded-md bg-black px-5 text-sm leading-5 text-white drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] hover:bg-black/85 disabled:opacity-60 sm:px-8"
+        disabled={busy || disabled}
+        className="flex h-10 items-center gap-2 rounded-md bg-black px-5 text-sm leading-5 text-white drop-shadow-[0px_1px_1px_rgba(0,0,0,0.05)] hover:bg-black/85 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-black sm:px-8"
       >
         {busy ? (busyLabel ?? 'Saving…') : primaryLabel}
         {primaryIcon && !busy && (

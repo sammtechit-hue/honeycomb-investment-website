@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { GENERIC_ERROR, NETWORK_ERROR, RATE_LIMIT_ERROR, readApiError } from '@/lib/api-error';
 import { SessionExpiredError, clientFetch } from '@/lib/client-api';
 import type { OpenProject } from '@/lib/investor';
 import { BankStep } from './bank-step';
 import { DocumentsStep } from './documents-step';
-import { InvestmentStep } from './investment-step';
+import { InvestmentStep, makeInvestmentSchema } from './investment-step';
 import { NomineeStep } from './nominee-step';
 import { PersonalStep } from './personal-step';
 import {
@@ -26,6 +26,8 @@ import {
 import { STEPS, Stepper } from './ui';
 
 export type WizardMode = 'create' | 'resubmit';
+
+type FormStep = 'personal' | 'nominee' | 'bank' | 'investment';
 
 const DOCUMENTS_STEP = STEPS.length;
 
@@ -107,6 +109,19 @@ export default function VerificationWizard({
   // Always a functional update: two uploads can finish back to back, and
   // each must build on the other's result rather than a stale render.
   const update = (patch: (prev: WizardData) => WizardData) => setData(patch);
+
+  // What a step held when the user left it without Continue. Valid values
+  // count as completing the step; anything else is kept only to refill the
+  // form, so a half-typed step comes back as it was left.
+  const investmentSchema = useMemo(() => makeInvestmentSchema(projects), [projects]);
+  const [unsaved, setUnsaved] = useState<Partial<Omit<WizardData, 'documents'>>>({});
+  function leave<K extends FormStep>(key: K, schema: { safeParse: (v: unknown) => { success: boolean } }) {
+    return (values: NonNullable<WizardData[K]>) => {
+      const valid = schema.safeParse(values).success;
+      setUnsaved((prev) => ({ ...prev, [key]: valid ? undefined : values }));
+      if (valid) update((prev) => ({ ...prev, [key]: values }));
+    };
+  }
 
   const completed = [
     !!data.personal,
@@ -226,7 +241,7 @@ export default function VerificationWizard({
       <Stepper current={step} completed={completed} onSelect={goTo} />
 
       {sessionExpired && (
-        <div role="alert" className="w-full max-w-[640px] rounded-md border-2 border-emphasis bg-white p-4 text-sm leading-5">
+        <div role="alert" className="w-full max-w-[640px] rounded-md border-2 border-danger bg-white p-4 text-sm leading-5">
           Your session has expired. Your progress in this tab is saved —{' '}
           <Link href={`/login?next=${here}`} className="font-bold underline">
             sign in again
@@ -237,7 +252,8 @@ export default function VerificationWizard({
 
       {step === 1 && (
         <PersonalStep
-          initial={data.personal}
+          initial={unsaved.personal ?? data.personal}
+          onLeave={leave('personal', personalSchema)}
           showReferral={mode === 'create'}
           onComplete={(personal) => {
             update((prev) => ({ ...prev, personal }));
@@ -247,7 +263,8 @@ export default function VerificationWizard({
       )}
       {step === 2 && (
         <NomineeStep
-          initial={data.nominee}
+          initial={unsaved.nominee ?? data.nominee}
+          onLeave={leave('nominee', nomineeFormSchema)}
           onBack={() => goTo(1)}
           onComplete={(nominee) => {
             update((prev) => ({ ...prev, nominee }));
@@ -257,7 +274,8 @@ export default function VerificationWizard({
       )}
       {step === 3 && (
         <BankStep
-          initial={data.bank}
+          initial={unsaved.bank ?? data.bank}
+          onLeave={leave('bank', bankFormSchema)}
           onBack={() => goTo(2)}
           onComplete={(bank) => {
             update((prev) => ({ ...prev, bank }));
@@ -267,7 +285,8 @@ export default function VerificationWizard({
       )}
       {step === 4 && (
         <InvestmentStep
-          initial={data.investment}
+          initial={unsaved.investment ?? data.investment}
+          onLeave={leave('investment', investmentSchema)}
           projects={projects}
           onBack={() => goTo(3)}
           onComplete={(investment) => {
