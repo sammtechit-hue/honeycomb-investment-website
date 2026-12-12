@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { RegistryFooter, RegistryHeader } from '@/components/registry-shell';
+import { PUBLIC_WEB_URL } from '@/lib/public-web';
 import { requireSessionUser } from '@/lib/session';
 
 export const metadata: Metadata = {
@@ -99,12 +100,15 @@ export default async function AccountCreatedPage() {
                 Start verification
                 <Image src="/auth/arrow-right.svg" alt="" width={12} height={12} />
               </Link>
-              <Link
-                href="/"
+              {/* Not "/": everything in secure-web sends an unapproved
+                  investor back to /verification, so "later" leaves for the
+                  public site. They stay signed in and resume here next time. */}
+              <a
+                href={`${PUBLIC_WEB_URL}/en`}
                 className="text-center text-sm leading-5 text-secondary underline decoration-rule underline-offset-2"
               >
                 I&apos;ll do this later
-              </Link>
+              </a>
             </div>
           </div>
         </div>
