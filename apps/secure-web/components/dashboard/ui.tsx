@@ -67,6 +67,10 @@ const BADGE_TONES = {
   solid: 'bg-emphasis text-white',
   muted: 'bg-surface-strong text-secondary',
   outline: 'border border-rule text-secondary',
+  // Colour only where the status needs to jump out.
+  danger: 'bg-danger-soft text-danger font-medium',
+  success: 'bg-success-soft text-success font-medium',
+  warning: 'bg-warning-soft text-warning font-medium',
 } as const;
 
 export type BadgeTone = keyof typeof BADGE_TONES;
@@ -103,7 +107,9 @@ export function Notice({ title, children }: { title: string; children: ReactNode
 // Horizontal scroll on small screens instead of squashing columns.
 export function Table({ head, children, minWidth = 720 }: { head: ReactNode; children: ReactNode; minWidth?: number }) {
   return (
-    <div className="overflow-x-auto">
+    // `relative` keeps absolutely positioned children (sr-only header text)
+    // inside the scroll box; without it they widen the whole page.
+    <div className="relative overflow-x-auto">
       <table className="w-full text-left text-sm leading-5" style={{ minWidth }}>
         <thead className="border-b border-hairline bg-surface text-xs leading-4 tracking-[0.6px] text-muted uppercase">
           {head}

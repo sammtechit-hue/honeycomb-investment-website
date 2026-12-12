@@ -7,8 +7,10 @@ import type { UseFormRegisterReturn } from 'react-hook-form';
 // Form pieces shared by the AuthShell pages (sign in, forgot / reset password).
 
 export const inputFrameClass = (invalid: boolean) =>
-  `flex h-10 items-center rounded-md bg-white focus-within:shadow-[0px_0px_0px_2px_var(--color-emphasis)] ${
-    invalid ? 'shadow-[0px_0px_0px_2px_var(--color-emphasis)]' : ''
+  `flex h-10 items-center rounded-md bg-white ${
+    invalid
+      ? 'shadow-[0px_0px_0px_2px_var(--color-danger)]'
+      : 'focus-within:shadow-[0px_0px_0px_2px_var(--color-emphasis)]'
   }`;
 
 export const inputClass =
@@ -21,9 +23,9 @@ export function FormAlert({ message, detail }: { message: string; detail?: strin
   return (
     <div
       role="alert"
-      className="flex items-start gap-3 rounded-[2px] bg-surface-strong p-3 shadow-[0px_0px_0px_2px_var(--color-emphasis)]"
+      className="flex items-start gap-3 rounded-[2px] bg-surface-strong p-3 shadow-[0px_0px_0px_2px_var(--color-danger)]"
     >
-      <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-black">
+      <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-danger">
         <Image src="/auth/error-x.svg" alt="" width={9.1} height={9.1} />
       </span>
       <div className="flex flex-col gap-1">
@@ -36,7 +38,7 @@ export function FormAlert({ message, detail }: { message: string; detail?: strin
 
 export function FieldError({ id, message }: { id: string; message?: string }) {
   return (
-    <p id={id} className="flex items-center gap-1 pt-1.5 text-xs leading-5">
+    <p id={id} className="flex items-center gap-1 pt-1.5 text-xs leading-5 text-danger">
       <Image src="/auth/field-error.svg" alt="" width={11.6667} height={11.6667} />
       {message}
     </p>

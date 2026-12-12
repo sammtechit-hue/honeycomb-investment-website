@@ -14,10 +14,10 @@ const PATH = '/admin/staff';
 const PAGE_SIZE = 10;
 
 const STATUS: Record<InviteStatus, { label: string; tone: BadgeTone; hint: string }> = {
-  joined: { label: 'Joined', tone: 'muted', hint: 'Has set a password' },
+  joined: { label: 'Joined', tone: 'success', hint: 'Has set a password' },
   waiting: { label: 'Invite sent', tone: 'outline', hint: 'Hasn’t set a password yet' },
-  expired: { label: 'Link expired', tone: 'solid', hint: 'The 72-hour link ran out: resend it' },
-  email_failed: { label: 'Email not sent', tone: 'solid', hint: 'The invite email failed: resend it' },
+  expired: { label: 'Link expired', tone: 'warning', hint: 'The 72-hour link ran out: resend it' },
+  email_failed: { label: 'Email not sent', tone: 'danger', hint: 'The invite email failed: resend it' },
 };
 
 export default async function StaffInvitesPage(props: PageProps<'/admin/staff'>) {

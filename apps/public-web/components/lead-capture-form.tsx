@@ -21,7 +21,7 @@ type Props = {
 };
 
 const inputClass =
-  'w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none focus:ring-1 focus:ring-zinc-950 aria-[invalid=true]:border-zinc-950 aria-[invalid=true]:border-2';
+  'w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none focus:ring-1 focus:ring-zinc-950 aria-[invalid=true]:border-2 aria-[invalid=true]:border-red-700 aria-[invalid=true]:ring-red-700';
 
 // Field errors are shown from the dictionary, one message per field: the
 // shared zod schema's messages are English-only.
@@ -72,7 +72,7 @@ export function LeadCaptureForm({ locale, t, enteredAmount, onCaptured }: Props)
           {...register('name')}
         />
         {errors.name && (
-          <p id="lead-name-error" className="mt-1 text-xs font-medium text-zinc-950">
+          <p id="lead-name-error" className="mt-1 text-xs font-medium text-red-700">
             {t.errors.name}
           </p>
         )}
@@ -95,7 +95,7 @@ export function LeadCaptureForm({ locale, t, enteredAmount, onCaptured }: Props)
           {...register('phoneNumber', { setValueAs: (value: string) => toAsciiDigits(value ?? '') })}
         />
         {errors.phoneNumber && (
-          <p id="lead-phone-error" className="mt-1 text-xs font-medium text-zinc-950">
+          <p id="lead-phone-error" className="mt-1 text-xs font-medium text-red-700">
             {t.errors.phoneNumber}
           </p>
         )}
@@ -118,14 +118,14 @@ export function LeadCaptureForm({ locale, t, enteredAmount, onCaptured }: Props)
           })}
         />
         {errors.email && (
-          <p id="lead-email-error" className="mt-1 text-xs font-medium text-zinc-950">
+          <p id="lead-email-error" className="mt-1 text-xs font-medium text-red-700">
             {t.errors.email}
           </p>
         )}
       </div>
 
       {formError && (
-        <p role="alert" className="rounded-md border-2 border-zinc-950 px-3 py-2 text-sm text-zinc-950">
+        <p role="alert" className="rounded-md border-2 border-red-700 px-3 py-2 text-sm text-red-700">
           {formError}
         </p>
       )}

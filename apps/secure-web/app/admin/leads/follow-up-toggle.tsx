@@ -40,7 +40,7 @@ export function FollowUpToggle({ id, followedUp, name }: { id: string; followedU
         {busy ? 'Saving…' : followedUp ? 'Undo' : 'Mark followed up'}
       </button>
       {error && (
-        <span role="alert" className="max-w-56 text-right text-xs leading-4 text-ink">
+        <span role="alert" className="max-w-56 text-right text-xs leading-4 text-danger">
           {error}
         </span>
       )}

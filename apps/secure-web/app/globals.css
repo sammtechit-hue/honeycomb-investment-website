@@ -27,6 +27,13 @@
   --color-hairline: #e5e5e5;
   --color-canvas: #fbf9f9;
   --color-chip: #efeded;
+  /* Status colours, used sparingly: errors/rejections, success, attention. */
+  --color-danger: #c62828;
+  --color-danger-soft: #fdecea;
+  --color-success: #2e7d32;
+  --color-success-soft: #e8f5e9;
+  --color-warning: #8a5a00;
+  --color-warning-soft: #fff4dc;
 }
 
 @media (prefers-color-scheme: dark) {
