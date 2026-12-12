@@ -3,7 +3,17 @@ import type { NextConfig } from "next";
 // Same server-only value lib/api.ts uses, e.g. https://api.example.com/api.
 const API_URL = process.env.API_URL ?? "http://localhost:3000/api";
 
+// Dev only: extra hosts allowed to load the dev server's assets, so other
+// devices on the LAN can test via this machine's IP. Comma-separated, set in
+// .env.local, e.g. ALLOWED_DEV_ORIGINS=192.168.1.20. Ignored by `next start`.
+const ALLOWED_DEV_ORIGINS = (process.env.ALLOWED_DEV_ORIGINS ?? "")
+  .split(",")
+  .map((host) => host.trim())
+  .filter(Boolean);
+
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ALLOWED_DEV_ORIGINS,
+
   // Ship raw TypeScript with no build step (see packages/contracts,
   // packages/db) — Next needs to transpile it itself rather than treating
   // it as pre-built node_modules code.
