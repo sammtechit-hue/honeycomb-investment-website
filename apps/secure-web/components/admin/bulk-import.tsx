@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ZodType } from 'zod';
 import { Alert, primaryButtonClass, secondaryButtonClass } from '@/components/dashboard/form';
 import { Badge, Table, td, th } from '@/components/dashboard/ui';
@@ -120,6 +120,7 @@ export function BulkImport({
   const [sendError, setSendError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
+  const sending = useRef(false);
 
   const plural = (n: number) => `${n} ${n === 1 ? noun[0] : noun[1]}`;
 
@@ -216,6 +217,17 @@ export function BulkImport({
   }
 
   async function send() {
+    // A double click lands before `pending` re-renders the button disabled.
+    if (sending.current) return;
+    sending.current = true;
+    try {
+      await post();
+    } finally {
+      sending.current = false;
+    }
+  }
+
+  async function post() {
     setPending(true);
     setSendError(null);
     let res: Response;
@@ -256,7 +268,10 @@ export function BulkImport({
     setSendError(
       res.status === 429
         ? RATE_LIMIT_ERROR
-        : res.status >= 500 || !message
+        : res.status === 503 && message
+          ? // The API turns the import off when it isn't configured; say so.
+            `${message}. Nothing has been imported.`
+          : res.status >= 500 || !message
           ? GENERIC_ERROR
           : res.ok
             ? 'The import finished, but its result could not be read. Check the list before importing again.'
@@ -402,6 +417,20 @@ export function BulkImport({
   );
 }
 
+// The schemas' built-in zod messages are written for developers; reword the
+// common ones. Custom messages from the schemas pass through unchanged.
+function readable(message: string): string {
+  const choices = /^Invalid enum value\. Expected (.+), received '(.*)'$/.exec(message);
+  if (choices) {
+    const options = choices[1].split(' | ').map((o) => o.replace(/^'|'$/g, ''));
+    return `“${choices[2]}” isn’t allowed. Use one of: ${options.join(', ')}.`;
+  }
+  if (/^Expected number, received (nan|string)$/.test(message)) return 'Enter a number.';
+  if (/^Expected boolean, received /.test(message)) return 'Enter true or false (yes/no and 1/0 also work).';
+  if (message === 'Required') return 'This column can’t be empty.';
+  return message;
+}
+
 function IssueTable({ issues }: { issues: RowIssue[] }) {
   return (
     <div className="rounded-md border border-hairline">
@@ -419,7 +448,7 @@ function IssueTable({ issues }: { issues: RowIssue[] }) {
           <tr key={i}>
             <td className={`${td} whitespace-nowrap`}>{issue.rowNumber ?? '—'}</td>
             <td className={`${td} font-mono text-xs`}>{issue.field ?? '—'}</td>
-            <td className={`${td} text-danger`}>{issue.message}</td>
+            <td className={`${td} text-danger`}>{readable(issue.message)}</td>
           </tr>
         ))}
       </Table>

@@ -72,8 +72,9 @@ export function parseCsv(text: string): { records: CsvRecord[]; error: string | 
   // The last record, unless the file ended with a line break.
   if (cell !== '' || cells.length > 0) endRecord();
 
-  // Blank lines (a single empty cell) aren't records.
-  return { records: records.filter((r) => !(r.cells.length === 1 && r.cells[0].trim() === '')), error: null };
+  // Blank lines aren't records, including the ",,,," rows spreadsheet apps
+  // leave behind when rows are cleared.
+  return { records: records.filter((r) => r.cells.some((c) => c.trim() !== '')), error: null };
 }
 
 // One cell for a CSV file we write (the template download).

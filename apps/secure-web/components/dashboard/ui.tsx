@@ -16,10 +16,12 @@ export function PageHeader({
 }) {
   return (
     <header className="flex flex-col gap-4 border-b border-hairline pb-6 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex flex-col gap-1">
+      {/* min-w-0 + wrap-anywhere: names and descriptions come from staff input
+          and may hold long unbroken strings, which must not widen the page. */}
+      <div className="flex min-w-0 flex-col gap-1">
         {eyebrow && <p className="text-xs leading-4 tracking-[1.2px] text-muted uppercase">{eyebrow}</p>}
-        <h1 className="font-display text-[28px] leading-9 font-semibold tracking-[-0.6px] text-ink">{title}</h1>
-        {description && <p className="max-w-[640px] text-sm leading-5 text-muted">{description}</p>}
+        <h1 className="font-display text-[28px] leading-9 font-semibold tracking-[-0.6px] wrap-anywhere text-ink">{title}</h1>
+        {description && <p className="max-w-[640px] text-sm leading-5 wrap-anywhere whitespace-pre-line text-muted">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-3">{actions}</div>}
     </header>

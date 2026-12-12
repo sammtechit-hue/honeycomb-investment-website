@@ -77,6 +77,10 @@ export function InviteForm() {
       const data = result.data as { inviteEmailSent?: boolean } | null;
       setSent({ email: values.email, emailSent: data?.inviteEmailSent !== false });
       reset(EMPTY);
+      // The result shows above the form, out of view after a submit.
+      requestAnimationFrame(() =>
+        document.getElementById('invite-result')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      );
       startRefresh(() => router.refresh());
       return;
     }
@@ -102,6 +106,7 @@ export function InviteForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
+      <div id="invite-result" role="status" className="scroll-mt-6 empty:hidden">
       {sent &&
         (sent.emailSent ? (
           <Notice title={`Invite sent to ${sent.email}`}>
@@ -115,6 +120,7 @@ export function InviteForm() {
             </p>
           </Alert>
         ))}
+      </div>
       {submitError && (
         <Alert>
           <p>{submitError}</p>
