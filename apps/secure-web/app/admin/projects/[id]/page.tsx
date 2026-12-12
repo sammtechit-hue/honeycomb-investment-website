@@ -124,7 +124,7 @@ export default async function AdminProjectPage(props: PageProps<'/admin/projects
       )}
       {project.projectRate == null && (
         <Notice title="No fixed rate">
-          Fixed-rate investments in this project are recorded at 0%. Investors can still choose a variable rate,
+          Fixed-rate investments in this project are recorded at 0%. Investors can still choose Islamic profit sharing,
           which is paid at the monthly rate set below.
         </Notice>
       )}
@@ -208,10 +208,10 @@ export default async function AdminProjectPage(props: PageProps<'/admin/projects
 
       <Card
         title="Monthly rates"
-        description="What this project’s variable-rate investments earn each month. The monthly profit run skips the project if the month has no rate."
+        description="What this project’s Islamic profit-sharing investments earn each month. The monthly profit run skips the project if the month has no rate."
       >
         {rates.data.length === 0 ? (
-          <EmptyState title="No monthly rates yet" body="Set a rate for each month variable-rate investments run." />
+          <EmptyState title="No monthly rates yet" body="Set a rate for each month Islamic profit-sharing investments run." />
         ) : (
           <RatesTable rates={rates.data} showProject={false} manage={manage} />
         )}

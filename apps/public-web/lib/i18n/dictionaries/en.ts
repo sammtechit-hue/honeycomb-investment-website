@@ -129,7 +129,7 @@ export const en = {
     },
     types: {
       lead: "Two investment types.",
-      body: "Fixed projects use a set monthly rate of about {fixedRate}, which HoneyComb can adjust. Variable projects have a rate set each month between {minRate} and {maxRate}, which can change from month to month. Every month's rate is stored, so past months always stay exactly as calculated.",
+      body: "Fixed projects use a set monthly rate of about {fixedRate}, which HoneyComb can adjust. Islamic profit-sharing projects have a rate set each month between {minRate} and {maxRate}, which can change from month to month. Every month's rate is stored, so past months always stay exactly as calculated.",
     },
     sums: {
       lead: "Quarterly and yearly payouts are sums.",
@@ -139,7 +139,7 @@ export const en = {
       lead: "Direct bank disbursement.",
       body: "Payouts are sent as bank transfers (City Bank to City Bank, or BEFTN), not through a payment gateway, so no gateway fee is deducted.",
     },
-    exampleCaption: "Example: one quarterly payout on {amount} (variable type)",
+    exampleCaption: "Example: one quarterly payout on {amount} (Islamic profit sharing)",
     month: "Month",
     rate: "Rate",
     profit: "Profit",
@@ -165,7 +165,7 @@ export const en = {
       {
         question: "Is the profit guaranteed?",
         answer:
-          "No. The calculator shows projections. Fixed-type projects use a set monthly rate (around {fixedRate}) that HoneyComb can adjust. Variable-type rates are set each month between {minRate} and {maxRate} and can change. Your investment agreement sets out the exact terms.",
+          "No. The calculator shows projections. Fixed-type projects use a set monthly rate (around {fixedRate}) that HoneyComb can adjust. Islamic profit-sharing rates are set each month between {minRate} and {maxRate} and can change. Your investment agreement sets out the exact terms.",
       },
       {
         question: "Can I add more money later?",
@@ -187,7 +187,7 @@ export const en = {
 
   disclaimer: {
     heading: "About these figures",
-    body: "Profits shown on this site, including the calculator and project listings, are projections and not guaranteed. Actual profit depends on the rate in effect each month and the terms of your investment agreement. Variable rates are set monthly and can change.",
+    body: "Profits shown on this site, including the calculator and project listings, are projections and not guaranteed. Actual profit depends on the rate in effect each month and the terms of your investment agreement. Islamic profit-sharing rates are set monthly and can change.",
     methodology: "Calculation methodology",
     risk: "Risk disclosure",
     terms: "Terms of participation",
@@ -218,7 +218,7 @@ export const en = {
       COMPLETED: "Completed",
     },
     fixed: "Fixed · {rate} / month",
-    variable: "Variable · {minRate}–{maxRate} / month",
+    variable: "Islamic profit sharing · {minRate}–{maxRate} / month",
     minimum: "Minimum amount",
     type: "Investment type",
     term: "Term",
@@ -237,7 +237,7 @@ export const en = {
     amountTooLarge: "The calculator accepts up to {max}.",
     type: "Investment type",
     fixed: "Fixed",
-    variable: "Variable",
+    variable: "Islamic profit sharing",
     perMonth: "{rate} / month",
     term: "Term",
     frequency: "Payout frequency",
@@ -274,7 +274,7 @@ export const en = {
     noCompounding:
       "Profit is always worked out on your original {amount}. It is never added back in, so there is no compounding.",
     variableNote:
-      "Variable rates are set each month between {minRate} and {maxRate} and can change from month to month, so your actual payouts will vary within this range.",
+      "Islamic profit-sharing rates are set each month between {minRate} and {maxRate} and can change from month to month, so your actual payouts will vary within this range.",
     disclaimer:
       "These figures are projections, not guaranteed profits. Actual profit depends on the rate in effect each month and the terms of your investment agreement.",
     methodologyLink: "How profits are calculated",
@@ -318,7 +318,7 @@ export const en = {
         title: "Risk disclosure",
         points: [
           "Figures from the Return on Investment Calculator and project listings are projections, not guaranteed profits.",
-          "Variable-type projects have a rate set each month between {minRate} and {maxRate}, which can change from month to month. Fixed-type rates can be adjusted by HoneyComb.",
+          "Islamic profit-sharing projects have a rate set each month between {minRate} and {maxRate}, which can change from month to month. Fixed-type rates can be adjusted by HoneyComb.",
           "Profit depends on the rate in effect each month and the terms of your investment agreement.",
         ],
       },

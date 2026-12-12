@@ -238,7 +238,7 @@ export function ProjectForm({ project }: { project?: AdminProject }) {
           id="projectRate"
           label="Fixed monthly rate (%)"
           optional
-          hint="Applied to this project’s fixed-rate investments. Leave empty if the project only takes variable-rate investments; fixed-rate investments would otherwise be recorded at 0%."
+          hint="Applied to this project’s fixed-rate investments. Leave empty if the project only takes Islamic profit-sharing investments; fixed-rate investments would otherwise be recorded at 0%."
           error={errors.projectRate?.message}
         >
           <input

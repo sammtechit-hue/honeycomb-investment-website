@@ -68,7 +68,7 @@ export async function ProfitRunCard({ returnTo }: { returnTo: string }) {
               Next run: <span className="font-semibold">{formatDate(cycle.runDate)}</span>, covering {cycleLabel}
             </>
           )}{' '}
-          and uses {monthName(cycle.rateMonth)} rates for variable-rate investments.
+          and uses {monthName(cycle.rateMonth)} rates for Islamic profit-sharing investments.
         </p>
 
         <p className="text-sm leading-5 text-secondary">
@@ -80,7 +80,7 @@ export async function ProfitRunCard({ returnTo }: { returnTo: string }) {
 
         {missingProjects.length > 0 && (
           <Notice title={`No ${monthName(cycle.rateMonth)} rate for ${plural(missingProjects.length, 'project', 'projects')}`}>
-            {plural(missingRate.length, 'variable-rate investment gets', 'variable-rate investments get')} no profit
+            {plural(missingRate.length, 'Islamic profit-sharing investment gets', 'Islamic profit-sharing investments get')} no profit
             this cycle unless a rate is set before the run, and it can’t be added afterwards:{' '}
             {missingProjects.map(([id, name], i) => (
               <span key={id}>

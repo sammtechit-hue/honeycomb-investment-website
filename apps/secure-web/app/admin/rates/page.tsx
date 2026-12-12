@@ -43,7 +43,7 @@ export default async function AdminRatesPage(props: PageProps<'/admin/rates'>) {
       <PageHeader
         eyebrow="Admin"
         title="Monthly rates"
-        description="Variable-rate investments earn the rate set for their project and month. Fixed-rate investments use the project’s fixed rate instead."
+        description="Islamic profit-sharing investments earn the rate set for their project and month. Fixed-rate investments use the project’s fixed rate instead."
       />
 
       {manage && (
