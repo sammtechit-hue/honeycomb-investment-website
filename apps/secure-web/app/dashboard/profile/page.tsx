@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { rowActionClass, secondaryButtonClass } from '@/components/dashboard/form';
-import { categoryLabel } from '@/components/dashboard/shell';
+import { CategoryBadge } from '@/components/dashboard/category-badge';
 import { Badge, Card, Notice, PageHeader, Table, td, th, type BadgeTone } from '@/components/dashboard/ui';
 import { formatDate } from '@/lib/format';
 import { getEditRequests, requireInvestor, type EditRequest, type EditRequestStatus } from '@/lib/investor';
@@ -31,8 +31,8 @@ function maskAccount(number: string) {
 
 const REQUEST_STATUS: Record<EditRequestStatus, [string, BadgeTone]> = {
   PENDING: ['In review', 'muted'],
-  APPROVED: ['Approved', 'solid'],
-  REJECTED: ['Not approved', 'outline'],
+  APPROVED: ['Approved', 'success'],
+  REJECTED: ['Not approved', 'danger'],
 };
 
 // "Address, Nominee mobile" — which fields a request asked to change.
@@ -69,7 +69,7 @@ export default async function ProfilePage(props: PageProps<'/dashboard/profile'>
         description="Changes you request are checked by our team before they apply."
         actions={
           <>
-            {profile.status === 'active' ? <Badge tone="solid">Verified</Badge> : <Badge>Not yet verified</Badge>}
+            {profile.status === 'active' ? <Badge tone="success">Verified</Badge> : <Badge>Not yet verified</Badge>}
             <Link href="/dashboard/profile/edit" className={secondaryButtonClass}>
               Request changes
             </Link>
@@ -83,7 +83,7 @@ export default async function ProfilePage(props: PageProps<'/dashboard/profile'>
         <Details
           items={[
             ['Full name', profile.fullname],
-            ['Category', profile.category ? `${categoryLabel(profile.category)} tier` : null],
+            ['Category', profile.category ? <CategoryBadge category={profile.category} suffix=" tier" /> : null],
             ['Mobile number', profile.user.phone],
             ['Email', profile.user.email],
             ['Profession', profile.profession],

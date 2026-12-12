@@ -2,7 +2,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { SignOutButton } from '@/components/sign-out-button';
-import type { InvestorCategory } from '@/lib/investor';
 import { DashboardNav } from './nav';
 import type { NavItem } from './nav-items';
 
@@ -20,9 +19,7 @@ function Brand({ href, area }: { href: string; area: string }) {
   );
 }
 
-export function categoryLabel(category: InvestorCategory) {
-  return category.charAt(0).toUpperCase() + category.slice(1);
-}
+export { categoryLabel } from './category-badge';
 
 // The signed-in frame for both the investor dashboard and the admin panel:
 // sidebar on desktop, sticky header with scrollable tabs on mobile.
@@ -40,22 +37,24 @@ export function DashboardShell({
   signInHref: '/login' | '/staff/login';
   name: string;
   subtitle: string;
-  // Shown under the name in the sidebar, e.g. "Gold tier" or "Admin".
-  badge?: string;
+  // Shown under the name in the sidebar, e.g. a tier badge or "Admin".
+  badge?: ReactNode;
   children: ReactNode;
 }) {
   const home = nav[0]?.href ?? '/';
 
   return (
     <div className="flex flex-1 bg-canvas text-ink">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col justify-between border-r border-hairline bg-white py-6 lg:flex">
-        <div className="flex flex-col gap-8">
+      {/* On short windows the nav scrolls on its own, so the account card
+          and Sign out stay pinned at the bottom and reachable. */}
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col justify-between gap-4 border-r border-hairline bg-white py-6 lg:flex">
+        <div className="flex min-h-0 flex-col gap-8 overflow-y-auto">
           <div className="px-6">
             <Brand href={home} area={area} />
           </div>
           <DashboardNav variant="sidebar" items={nav} />
         </div>
-        <div className="mx-3 flex flex-col gap-3 rounded-lg bg-surface p-4">
+        <div className="mx-3 flex shrink-0 flex-col gap-3 rounded-lg bg-surface p-4">
           <div className="flex items-center gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emphasis text-sm font-semibold text-white">
               {name.charAt(0).toUpperCase()}
@@ -66,8 +65,10 @@ export function DashboardShell({
             </div>
           </div>
           <div className="flex items-center justify-between">
-            {badge ? (
+            {typeof badge === 'string' ? (
               <span className="text-xs leading-4 tracking-[0.6px] text-secondary uppercase">{badge}</span>
+            ) : badge ? (
+              badge
             ) : (
               <span />
             )}

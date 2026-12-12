@@ -6,7 +6,7 @@ import { ActionButton } from '@/components/admin/action-button';
 import { DocumentTile } from '@/components/admin/document';
 import { INVESTMENT_STATUS, INVESTOR_STATUS, KYC_STATUS, PAYMENT_STATUS, StatusBadge } from '@/components/admin/labels';
 import { payoutLabel } from '@/components/dashboard/labels';
-import { categoryLabel } from '@/components/dashboard/shell';
+import { CategoryBadge } from '@/components/dashboard/category-badge';
 import { Badge, Card, EmptyState, Notice, PageHeader, Table, td, tdNum, th, thNum } from '@/components/dashboard/ui';
 import { getInvestor, listInvestments, requireStaff, type AdminBankAccount, type AdminInvestor } from '@/lib/admin';
 import { formatDate, formatTaka } from '@/lib/format';
@@ -71,7 +71,7 @@ export default async function AdminInvestorPage(props: PageProps<'/admin/investo
         actions={
           <>
             <StatusBadge labels={INVESTOR_STATUS} status={investor.status} />
-            <Badge tone="outline">{categoryLabel(investor.category)}</Badge>
+            <CategoryBadge category={investor.category} />
             <HistoryLink role={user.role} targetId={investor.id} />
           </>
         }

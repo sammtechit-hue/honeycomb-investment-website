@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { INVESTOR_STATUS, KYC_STATUS, StatusBadge, optionsOf } from '@/components/admin/labels';
 import { FilterBar, Pagination } from '@/components/admin/list-controls';
-import { categoryLabel } from '@/components/dashboard/shell';
+import { CategoryBadge } from '@/components/dashboard/category-badge';
 import { Card, EmptyState, PageHeader, Table, td, tdNum, th, thNum } from '@/components/dashboard/ui';
 import { listInvestors, requireStaff } from '@/lib/admin';
 import { formatDate, formatTaka } from '@/lib/format';
@@ -73,7 +73,9 @@ export default async function InvestorsPage(props: PageProps<'/admin/investors'>
                   <span className="block text-xs leading-4 break-all text-muted">{investor.user.email}</span>
                 </td>
                 <td className={`${td} whitespace-nowrap`}>{investor.user.phone ?? '—'}</td>
-                <td className={td}>{categoryLabel(investor.category)}</td>
+                <td className={td}>
+                  <CategoryBadge category={investor.category} />
+                </td>
                 <td className={tdNum}>{formatTaka(investor.totalInvestmentAmount)}</td>
                 <td className={`${td} whitespace-nowrap`}>{formatDate(investor.createdAt)}</td>
                 <td className={td}>

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { INVESTOR_NAV } from '@/components/dashboard/nav-items';
-import { DashboardShell, categoryLabel } from '@/components/dashboard/shell';
+import { CategoryBadge } from '@/components/dashboard/category-badge';
+import { DashboardShell } from '@/components/dashboard/shell';
 import { requireInvestor } from '@/lib/investor';
 
 export const metadata: Metadata = {
@@ -17,7 +18,7 @@ export default async function DashboardLayout({ children }: LayoutProps<'/dashbo
       signInHref="/login"
       name={profile.fullname}
       subtitle={profile.user.phone ?? user.email}
-      badge={profile.category ? `${categoryLabel(profile.category)} tier` : undefined}
+      badge={profile.category ? <CategoryBadge category={profile.category} suffix=" tier" /> : undefined}
     >
       {children}
     </DashboardShell>
