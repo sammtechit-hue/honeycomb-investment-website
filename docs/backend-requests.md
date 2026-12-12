@@ -32,6 +32,26 @@ the investor edits it and resubmits. Only approved investors reach the portal.
 
 ## Open requests
 
+### Staging deployment (found during the end-to-end test on 2026-12-13)
+- **Render doesn't run migrations on deploy.** The staging database (Supabase) was 51
+  migrations behind, so every admin list endpoint returned 500. It was reset with
+  `prisma migrate reset` (demo data only) and the super admin re-seeded. The database also had
+  two migrations that aren't in the repo (`20261014103704_fixed_rate_model_created`,
+  `20261014103911_fixed_fixed_rate_with_new_field_called_is_active`), so someone migrated it
+  from a branch. Please add `prisma migrate deploy` to the API's Render build or start command.
+- **`INITIAL_PASSWORD_INVESTOR` isn't set on Render**, so `POST /admin/investor/bulk` answers
+  503 "Investor bulk import is not available right now". secure-web now shows that message.
+- **Staff can't be edited or deactivated.** `admin-account.controller.ts` has only create and
+  resend-invite. An admin who leaves keeps their account. Needs `PATCH /admin/accounts/:id`
+  (name, role, department, IP list) and a deactivate route that also ends their sessions.
+- **Misspelled field names in `investmentBulkCreateRowSchema`:** `deedOffical`,
+  `deedGoverment`, `cashVoucharGiven`. They are the CSV column names staff type, so fixing them
+  is a contract change both sides make together.
+- **Duplicate rows in a bulk file are reported only once every row is otherwise valid.** The
+  in-file duplicate check (email/phone/NID) is a `superRefine` on the whole request in
+  `investor-bulk-import.ts`, and zod skips refinements while any row has an error. Checking
+  duplicates in the service as well (or with `z.preprocess`) would report everything in one pass.
+
 ### Withdrawals, renewals, notifications, bulk import (found while building those screens after the `main` merge)
 secure-web now has screens for these endpoints: investor `/dashboard/investments/[id]`,
 `/dashboard/requests` and `/dashboard/notifications`; admin `/admin/withdrawals`,
