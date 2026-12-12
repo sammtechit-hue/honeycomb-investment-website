@@ -84,7 +84,7 @@ export default async function AdminPaymentsPage(props: PageProps<'/admin/payment
 
 function PaymentRow({ payment: p }: { payment: AdminPayment }) {
   const endpoint = `/api/admin/incoming-payment/${p.id}`;
-  const mismatch = Number(p.amount) !== Number(p.investment.amount);
+  const mismatch = Number(p.amount) !== Number(p.investment.initialAmount);
 
   return (
     <tr>
@@ -93,12 +93,12 @@ function PaymentRow({ payment: p }: { payment: AdminPayment }) {
           {p.investment.investor.fullname}
         </Link>
         <Link href={`/admin/investments/${p.investmentId}`} className={`block text-xs leading-4 text-muted ${link}`}>
-          {p.investment.project.name} · {formatTaka(p.investment.amount)}
+          {p.investment.project.name} · {formatTaka(p.investment.initialAmount)}
         </Link>
       </td>
       <td className={tdNum}>
         {formatTaka(p.amount)}
-        {mismatch && <span className="block text-xs leading-4 font-semibold text-ink">Doesn’t match investment</span>}
+        {mismatch && <span className="block text-xs leading-4 font-semibold text-danger">Doesn’t match investment</span>}
       </td>
       <td className={td}>
         {PAYMENT_METHOD[p.paymentMethod] ?? p.paymentMethod}

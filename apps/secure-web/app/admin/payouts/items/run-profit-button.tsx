@@ -7,8 +7,8 @@ import { submitJson } from '@/lib/submit';
 
 type RunResult = { created: number; skipped: number };
 
-// POST /admin/monthly-profit-ledger. The page only enables this on the cycle
-// day; the API refuses on any other day anyway. Running twice is safe: a
+// POST /admin/monthly-profit-ledger. The page only enables this from the cycle
+// day on, so the cycle it books has ended (the API itself accepts any day). Running twice is safe: a
 // cycle already recorded for an investment is skipped, not doubled.
 export function RunProfitButton({ cycleLabel, eligible }: { cycleLabel: string; eligible: number }) {
   const router = useRouter();
@@ -39,7 +39,7 @@ export function RunProfitButton({ cycleLabel, eligible }: { cycleLabel: string; 
         <div className="flex flex-col gap-3 rounded-md border border-hairline bg-surface p-4">
           <p className="text-sm leading-5 text-ink">
             Calculate profit for {cycleLabel}? {eligible} {eligible === 1 ? 'investment gets' : 'investments get'} a
-            profit row. Running it again later today is safe; nothing is counted twice.
+            profit row. Running it again later this month is safe; nothing is counted twice.
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={run} disabled={busy} className={primaryButtonClass}>

@@ -51,10 +51,16 @@ export default async function AdminOverviewPage() {
 
       <Section title="Investors and payments">
         <Queue
-          href="/admin/investors?status=uploaded_kyc"
-          label="Investors to verify"
-          count={counts.awaitingVerification}
+          href="/admin/investors?status=pending"
+          label="Applications to review"
+          count={counts.newApplications}
           hint="Check documents, enter NID numbers and approve"
+        />
+        <Queue
+          href="/admin/investors?status=uploaded_kyc"
+          label="Resubmitted applications"
+          count={counts.resubmittedApplications}
+          hint="Sent back earlier and fixed by the investor"
         />
         <Queue
           href="/admin/payments?status=pending"
@@ -79,6 +85,30 @@ export default async function AdminOverviewPage() {
           label="Profile changes to review"
           count={counts.pendingChanges}
           hint="Approve or reject requested changes"
+        />
+        <Queue
+          href="/admin/withdrawals?status=pending"
+          label="Withdrawals to review"
+          count={counts.pendingWithdrawals}
+          hint="Approve to start the notice period"
+        />
+        <Queue
+          href="/admin/withdrawals?status=notice_period"
+          label="Withdrawals in notice"
+          count={counts.withdrawalsInNotice}
+          hint="Mark ready once the notice ends"
+        />
+        <Queue
+          href="/admin/withdrawals?status=ready"
+          label="Withdrawals to mark paid"
+          count={counts.readyWithdrawals}
+          hint="Mark paid once the bank confirms"
+        />
+        <Queue
+          href="/admin/renewals?status=pending"
+          label="Renewals to review"
+          count={counts.pendingRenewals}
+          hint="Approve or reject a term extension"
         />
       </Section>
 

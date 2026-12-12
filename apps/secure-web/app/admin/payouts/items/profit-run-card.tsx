@@ -8,6 +8,8 @@ import { RunProfitButton } from './run-profit-button';
 const SKIP_TEXT: Record<SkipReason, string> = {
   no_date: 'no investment date',
   not_counting_yet: 'still in its counting delay',
+  no_term: 'no term (number of months) set',
+  term_finished: 'a term that ended before this cycle',
   no_rate: 'no monthly rate for its project',
   fixed_no_rate: 'fixed rate missing',
 };
@@ -55,13 +57,13 @@ export async function ProfitRunCard({ returnTo }: { returnTo: string }) {
   return (
     <Card
       title="Monthly profit run"
-      description={`Step 1. Calculates each active investment’s profit for the cycle. It runs on day ${plan.cycleDay} of each month, and only on that day; nothing runs it automatically.`}
+      description={`Step 1. Calculates each active investment’s profit for the cycle. Run it on day ${plan.cycleDay} of the month or later in the same month; nothing runs it automatically.`}
     >
       <div className="flex flex-col gap-4 p-5">
         <p className="text-sm leading-5 text-ink">
           {plan.isRunDay ? (
             <>
-              <span className="font-semibold">Today is the run day.</span> This run covers {cycleLabel}
+              <span className="font-semibold">Ready to run.</span> This run covers {cycleLabel}
             </>
           ) : (
             <>
@@ -81,7 +83,7 @@ export async function ProfitRunCard({ returnTo }: { returnTo: string }) {
         {missingProjects.length > 0 && (
           <Notice title={`No ${monthName(cycle.rateMonth)} rate for ${plural(missingProjects.length, 'project', 'projects')}`}>
             {plural(missingRate.length, 'Islamic profit-sharing investment gets', 'Islamic profit-sharing investments get')} no profit
-            this cycle unless a rate is set before the run, and it can’t be added afterwards:{' '}
+            this cycle unless a rate is set before the run. Setting the rate and running again later this month adds them; after the month ends it can’t be added:{' '}
             {missingProjects.map(([id, name], i) => (
               <span key={id}>
                 {i > 0 && ', '}
@@ -133,7 +135,7 @@ export async function ProfitRunCard({ returnTo }: { returnTo: string }) {
             >
               Run monthly profit
             </button>
-            <p className="mt-2 text-xs leading-4 text-muted">Available on {formatDate(cycle.runDate)}.</p>
+            <p className="mt-2 text-xs leading-4 text-muted">Available from {formatDate(cycle.runDate)}, once the cycle has ended.</p>
           </div>
         )}
       </div>

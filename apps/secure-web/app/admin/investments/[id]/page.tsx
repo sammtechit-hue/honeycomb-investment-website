@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { ActionButton } from '@/components/admin/action-button';
 import { DocumentLink } from '@/components/admin/document';
 import { INVESTMENT_STATUS, INVESTOR_STATUS, PAYMENT_METHOD, PAYMENT_STATUS, StatusBadge } from '@/components/admin/labels';
-import { payoutLabel, rateLabel } from '@/components/dashboard/labels';
+import { RENEWAL_STATUS, WITHDRAWAL_STATUS, monthsLabel, payoutLabel, rateLabel } from '@/components/dashboard/labels';
 import { Card, Notice, PageHeader } from '@/components/dashboard/ui';
 import {
   getActiveBusinessSettings,
@@ -16,6 +16,7 @@ import {
 } from '@/lib/admin';
 import { formatDate, formatTaka } from '@/lib/format';
 import type { InvestorStatus } from '@/lib/investor';
+import { listRenewals, listWithdrawals } from '@/lib/requests';
 import { HistoryLink } from '../../audit/ui';
 import { ActivateForm } from './activate-form';
 
@@ -52,13 +53,15 @@ export default async function AdminInvestmentPage(props: PageProps<'/admin/inves
     getActiveBusinessSettings(returnTo),
   ]);
   const payment = investment.incomingPayments;
-  const amountMismatch = payment && Number(payment.amount) !== Number(investment.amount);
+  const amountMismatch = payment && Number(payment.amount) !== Number(investment.initialAmount);
+  // Activated at some point, so the invested and withdrawn amounts mean something.
+  const started = investment.status === 'active' || investment.status === 'closed';
 
   return (
     <>
       <PageHeader
         eyebrow="Investment"
-        title={`${formatTaka(investment.amount)} in ${investment.project.name}`}
+        title={`${formatTaka(investment.initialAmount)} in ${investment.project.name}`}
         description={`Requested ${formatDate(investment.createdAt)} by ${investment.investor.fullname}`}
         actions={
           <>
@@ -84,11 +87,17 @@ export default async function AdminInvestmentPage(props: PageProps<'/admin/inves
               </Link>,
             ],
             ['Project', investment.project.name],
-            ['Amount', formatTaka(investment.amount)],
+            ['Amount', formatTaka(investment.initialAmount)],
+            ...(started
+              ? ([
+                  ['Still invested', formatTaka(investment.currentAmount)],
+                  ['Withdrawn so far', formatTaka(investment.withdrawnAmount)],
+                ] satisfies [string, ReactNode][])
+              : []),
             ['Rate', rateLabel(investment)],
             ['Profit payout', payoutLabel(investment.disbursementPeriod)],
             ['Term', investment.investmentPeriodMonths ? `${investment.investmentPeriodMonths} months` : null],
-            ['Investment date', investment.status === 'active' || investment.status === 'closed' ? formatDate(investment.investmentDate) : null],
+            ['Investment date', started ? formatDate(investment.investmentDate) : null],
             ['Agreement ends', formatDate(investment.agreementEndDate)],
             ['Agreement signed at', investment.agreementPlace],
             ['Special instruction', investment.specialInstruction],
@@ -105,7 +114,7 @@ export default async function AdminInvestmentPage(props: PageProps<'/admin/inves
             {amountMismatch && (
               <div className="px-5 pt-5">
                 <Notice title="Amount doesn’t match">
-                  The investor recorded {formatTaka(payment.amount)} but the investment is {formatTaka(investment.amount)}.
+                  The investor recorded {formatTaka(payment.amount)} but the investment is {formatTaka(investment.initialAmount)}.
                 </Notice>
               </div>
             )}
@@ -133,7 +142,47 @@ export default async function AdminInvestmentPage(props: PageProps<'/admin/inves
           <p className="p-5 text-sm leading-5 text-muted">The investor hasn’t recorded a payment yet.</p>
         )}
       </Card>
+
+      {started && <RequestsCard investmentId={investment.id} returnTo={returnTo} />}
     </>
+  );
+}
+
+// Withdrawal and renewal requests on this investment (both lists filter by
+// investmentId). Newest first; the full history is on each list page.
+async function RequestsCard({ investmentId, returnTo }: { investmentId: string; returnTo: string }) {
+  const query = (sortBy: string) =>
+    new URLSearchParams({ investmentId, limit: '10', page: '1', sortBy, sortOrder: 'desc' });
+  const [{ data: withdrawals }, { data: renewals }] = await Promise.all([
+    listWithdrawals(query('requestDate'), returnTo),
+    listRenewals(query('createdAt'), returnTo),
+  ]);
+
+  return (
+    <Card title="Withdrawals and renewals">
+      {withdrawals.length === 0 && renewals.length === 0 ? (
+        <p className="p-5 text-sm leading-5 text-muted">The investor hasn’t asked to withdraw or renew.</p>
+      ) : (
+        <ul className="divide-y divide-hairline">
+          {withdrawals.map((w) => (
+            <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+              <Link href={`/admin/withdrawals/${w.id}`} className={`text-sm leading-5 ${link}`}>
+                Withdraw {formatTaka(w.requestedAmount)} · requested {formatDate(w.requestDate)}
+              </Link>
+              <StatusBadge labels={WITHDRAWAL_STATUS} status={w.status} />
+            </li>
+          ))}
+          {renewals.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+              <Link href={`/admin/renewals/${r.id}`} className={`text-sm leading-5 ${link}`}>
+                Renew for {monthsLabel(r.requestedPeriodMonths)} · requested {formatDate(r.createdAt)}
+              </Link>
+              <StatusBadge labels={RENEWAL_STATUS} status={r.status} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 

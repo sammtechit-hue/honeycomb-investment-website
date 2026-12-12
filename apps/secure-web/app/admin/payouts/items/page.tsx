@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { BATCH_STATUS, EXPORT_FORMAT, StatusBadge } from '@/components/admin/labels';
+import { BATCH_STATUS, EXPORT_FORMAT, ITEM_TYPE, StatusBadge } from '@/components/admin/labels';
 import { Badge, Card, EmptyState, Notice, PageHeader, Table, td, tdNum, th, thNum } from '@/components/dashboard/ui';
 import { requireStaff } from '@/lib/admin';
 import { formatDate, formatTaka } from '@/lib/format';
@@ -181,6 +181,11 @@ export default async function PayoutItemsPage(props: PageProps<'/admin/payouts/i
                   </span>
                 </td>
                 <td className={td}>
+                  {i.type !== 'roi' && (
+                    <span className="mb-1 block">
+                      <Badge tone="warning">{ITEM_TYPE[i.type]}</Badge>
+                    </span>
+                  )}
                   {i.reason}
                   {i.investorNote && (
                     <span className="block text-xs leading-4 text-secondary">Investor: {i.investorNote}</span>

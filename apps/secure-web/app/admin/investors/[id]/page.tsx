@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { ActionButton } from '@/components/admin/action-button';
 import { DocumentTile } from '@/components/admin/document';
 import { INVESTMENT_STATUS, INVESTOR_STATUS, KYC_STATUS, PAYMENT_STATUS, StatusBadge } from '@/components/admin/labels';
+import { secondaryButtonClass } from '@/components/dashboard/form';
 import { payoutLabel } from '@/components/dashboard/labels';
 import { CategoryBadge } from '@/components/dashboard/category-badge';
 import { Badge, Card, EmptyState, Notice, PageHeader, Table, td, tdNum, th, thNum } from '@/components/dashboard/ui';
@@ -72,6 +73,9 @@ export default async function AdminInvestorPage(props: PageProps<'/admin/investo
           <>
             <StatusBadge labels={INVESTOR_STATUS} status={investor.status} />
             <CategoryBadge category={investor.category} />
+            <Link href={`/admin/investor-messages?investor=${investor.id}`} className={secondaryButtonClass}>
+              Message
+            </Link>
             <HistoryLink role={user.role} targetId={investor.id} />
           </>
         }
@@ -184,7 +188,14 @@ export default async function AdminInvestorPage(props: PageProps<'/admin/investo
                   </Link>
                   <span className="block text-xs leading-4 text-muted">Requested {formatDate(i.createdAt)}</span>
                 </td>
-                <td className={tdNum}>{formatTaka(i.amount)}</td>
+                <td className={tdNum}>
+                  {formatTaka(i.initialAmount)}
+                  {Number(i.withdrawnAmount) > 0 && (
+                    <span className="block text-xs leading-4 text-muted">
+                      {formatTaka(i.currentAmount)} still invested
+                    </span>
+                  )}
+                </td>
                 <td className={td}>{payoutLabel(i.disbursementPeriod)}</td>
                 <td className={td}>
                   {i.incomingPayments ? (

@@ -207,7 +207,7 @@ export default async function PayoutBatchPage(props: PageProps<'/admin/payouts/b
                     href={`/admin/investments/${i.investmentId}`}
                     className="block text-xs leading-4 text-muted underline decoration-rule underline-offset-2"
                   >
-                    Investment of {formatTaka(i.investment.amount)}
+                    Investment of {formatTaka(i.investment.initialAmount)}
                   </Link>
                 </td>
                 <td className={td}>
