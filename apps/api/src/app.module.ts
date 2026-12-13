@@ -26,6 +26,7 @@ import { MonthlyProfitLedgerModule } from './monthly-profit-ledger/monthly-profi
 import { InvestorNotificationModule } from './investor-notification/investor-notification.module';
 import { InvestorNotificationPreferenceModule } from './investor-notification-preference/investor-notification-preference.module';
 import { InvestmentRenewalRequestModule } from './investment-renewal-request/investment-renewal-request.module';
+import { AnnouncementModule } from './announcement/announcement.module';
 
 @Module({
   imports: [
@@ -62,6 +63,7 @@ import { InvestmentRenewalRequestModule } from './investment-renewal-request/inv
     InvestorNotificationModule,
     InvestorNotificationPreferenceModule,
     InvestmentRenewalRequestModule,
+    AnnouncementModule,
   ],
   controllers: [AppController],
   providers: [AppService],
