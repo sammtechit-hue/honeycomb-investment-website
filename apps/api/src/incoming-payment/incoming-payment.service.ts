@@ -11,6 +11,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateIncomingPaymentDto } from './dto/create-incoming-payment.dto';
 import { UpdateIncomingPaymentDto } from './dto/update-incoming-payment.dto';
 import { IncomingPaymentQueryDto } from './dto/query-incoming-payment.dto';
+import { buildOrderBy } from '../utils/common/build-order-by.util';
+import { fetchData } from '../utils/common/fetchData.util';
+import { findInvestorId } from '../utils/common/investor.utils';
 
 const INCOMING_PAYMENT_CREATE_SELECT = {
   id: true,
@@ -23,25 +26,155 @@ const INCOMING_PAYMENT_CREATE_SELECT = {
   createdAt: true,
 } satisfies Prisma.IncomingPaymentSelect;
 
+// The investment a payment belongs to, as the investor sees it. The admin
+// select additionally carries the investor's name; an investor already knows
+// their own, so it is left out here.
+const INCOMING_PAYMENT_INVESTMENT_SELECT = {
+  id: true,
+  initialAmount: true,
+  currentAmount: true,
+  status: true,
+  projectId: true,
+  project: { select: { name: true } },
+} satisfies Prisma.InvestmentSelect;
+
+const INCOMING_PAYMENT_LIST_SELECT = {
+  id: true,
+  investmentId: true,
+  amount: true,
+  paymentMethod: true,
+  screenshotUrl: true,
+  senderAccountInfo: true,
+  confirmedAt: true,
+  status: true,
+
+  createdAt: true,
+  updatedAt: true,
+
+  investment: { select: INCOMING_PAYMENT_INVESTMENT_SELECT },
+} satisfies Prisma.IncomingPaymentSelect;
+
 @Injectable()
 export class IncomingPaymentService {
   constructor(private readonly prisma: PrismaService) { }
 
-  // For Getting All IncomingPayment's Data with filtering, searching, sorting & pagination
-  // Example: GET /incoming-payment?status=pending&page=1&limit=20&sortBy=createdAt&sortOrder=desc
-  async findAll(query: IncomingPaymentQueryDto) {
+  
+  // For Getting All IncomingPayment's Data of an Investor
+  // Example: GET /api/incoming-payment?investmentId=&status=pending&paymentMethod=bank
+  //   &minAmount=&maxAmount=&search=&page=1&limit=10&sortBy=createdAt&sortOrder=desc
+  async findAllPayment(query: IncomingPaymentQueryDto, userId: string | undefined) {
+    if (!userId) {
+      throw new UnauthorizedException('Session is no longer valid');
+    }
+
+    // Investor-facing routes are always scoped to the logged-in investor.
+    const investorId = await findInvestorId(this.prisma, userId);
+
+    const {
+      investmentId,
+      status,
+      paymentMethod,
+      minAmount,
+      maxAmount,
+      search,
+      page,
+      limit,
+      sortBy,
+      sortOrder,
+    } = query;
+
+    const where: Prisma.IncomingPaymentWhereInput = {
+      // Scope first: only payments on the caller's own investments. The
+      // `investorId` filter in the contract is intentionally ignored here so
+      // the scope cannot be widened by the query string.
+      investment: { investorId },
+      ...(investmentId && { investmentId }),
+      ...(status && { status }),
+      ...(paymentMethod && { paymentMethod }),
+      // Payment amount range.
+      ...((minAmount !== undefined || maxAmount !== undefined) && {
+        amount: {
+          ...(minAmount !== undefined && { gte: minAmount }),
+          ...(maxAmount !== undefined && { lte: maxAmount }),
+        },
+      }),
+      // Free-text search over the caller's own sender account info.
+      ...(search && {
+        senderAccountInfo: { contains: search, mode: 'insensitive' },
+      }),
+    };
+
+    // `sortBy` is the contract's per-resource allowlist; buildOrderBy adds the
+    // id tie-breaker that keeps pagination deterministic.
+    const orderBy = buildOrderBy<Prisma.IncomingPaymentOrderByWithRelationInput>(
+      sortBy,
+      sortOrder,
+    );
+
+    // Current page and total count in parallel.
+    const [payments, total] = await fetchData(
+      this.prisma.incomingPayment,
+      where,
+      orderBy,
+      page,
+      limit,
+      { select: INCOMING_PAYMENT_LIST_SELECT },
+    );
+
     return {
-      message: "HelloWorld Return all IncomingPayment's data",
+      message: 'Incoming payments fetched successfully',
+      success: true,
+      data: payments,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
     };
   }
 
   // For Getting One IncomingPayment's Data
-  async findOne(id: string) {
-    return id + 'This route is for IncomingPayment who will see their necessary data and partially modify data';
+  async findOnePayment(id: string, userId: string | undefined) {
+    if (!userId) {
+      throw new UnauthorizedException('Session is no longer valid');
+    }
+
+    const investorId = await findInvestorId(this.prisma, userId);
+
+    const payment = await this.prisma.incomingPayment.findUnique({
+      where: { id },
+      select: {
+        ...INCOMING_PAYMENT_LIST_SELECT,
+        // Only used for the ownership check below, then stripped.
+        investment: {
+          select: { ...INCOMING_PAYMENT_INVESTMENT_SELECT, investorId: true },
+        },
+      },
+    });
+
+    if (!payment) {
+      throw new NotFoundException(`IncomingPayment not found!`);
+    }
+
+    if (payment.investment.investorId !== investorId ){
+      throw new ForbiddenException('Invalid incoming payment!');
+    }
+
+    const {
+      investment: { investorId: ownerId, ...investment },
+      ...data
+    } = payment;
+
+    return {
+      message: 'Incoming payment fetched successfully',
+      success: true,
+      data: { ...data, investment },
+    };
   }
 
   // For Creating IncomingPayment — POST /api/incoming-payment. Investor
-  async create(dto: CreateIncomingPaymentDto, userId: string | undefined) {
+  async createPayment(dto: CreateIncomingPaymentDto, userId: string | undefined) {
     if (!userId) {
       throw new UnauthorizedException('Session is no longer valid');
     }
@@ -148,17 +281,17 @@ export class IncomingPaymentService {
     }
   }
 
-  // For updating IncomingPayment Information
-  async update(id: string, updateIncomingPaymentDto: UpdateIncomingPaymentDto) {
-    return {
-      message: 'IncomingPayment Updated Successfully',
-    };
-  }
+  // // For updating IncomingPayment Information
+  // async update(id: string, updateIncomingPaymentDto: UpdateIncomingPaymentDto) {
+  //   return {
+  //     message: 'IncomingPayment Updated Successfully',
+  //   };
+  // }
 
-  // For deleting IncomingPayment
-  async remove(id: string) {
-    return {
-      message: 'IncomingPayment Deleted Successfully',
-    };
-  }
+  // // For deleting IncomingPayment
+  // async remove(id: string) {
+  //   return {
+  //     message: 'IncomingPayment Deleted Successfully',
+  //   };
+  // }
 }
