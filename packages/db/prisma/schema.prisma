@@ -53,6 +53,8 @@ enum AuditAction {
     referral_code_updated // any admin edit to an existing referral code (e.g. expiry)
     referral_updated // any admin edit to an existing referral (bonus fields or relations)
     company_document_uploaded
+    announcement_created // admin/moderator created an announcement
+    announcement_updated // any admin edit to an existing announcement (fields and/or status)
     // Auth / staff accounts (apps/api/src/auth, admin/admin-account)
     admin_login
     admin_login_failed
@@ -268,6 +270,7 @@ enum LogModule {
     PROFIT_LEDGER // Monthly profit rate settings, profit accrual runs
     REFERRAL // Referral codes generation, bonus tracking
     DOCUMENT // Company documents, deeds, vouchers, certificates
+    ANNOUNCEMENT // Investor announcements (create, publish, archive)
     LEAD // ROI Calculator leads & follow-up tracking
     SYSTEM // System configurations, automated cron jobs, maintenance
 }

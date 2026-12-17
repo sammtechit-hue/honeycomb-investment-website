@@ -80,6 +80,10 @@
       "types": "./dist/notification.d.ts",
       "default": "./dist/notification.js"
     },
+    "./announcement": {
+      "types": "./dist/announcement.d.ts",
+      "default": "./dist/announcement.js"
+    },
     "./investorNotification": {
       "types": "./dist/investorNotification.d.ts",
       "default": "./dist/investorNotification.js"

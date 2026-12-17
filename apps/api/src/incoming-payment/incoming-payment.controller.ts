@@ -36,22 +36,23 @@ export class IncomingPaymentController {
 
   // GET /incoming-payment?page=1&limit=20&sortBy=createdAt&sortOrder=desc&status=pending
   @Get()
-  findAll(@Query() query: IncomingPaymentQueryDto) {
-    return this.incomingPaymentService.findAll(query);
+  findAll(
+    @Query() query: IncomingPaymentQueryDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.incomingPaymentService.findAllPayment(query, user?.userId);
   }
 
   // GET /incoming-payment/:id
   @Get(':id')
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
     // Return a single incoming payment data
-    return this.incomingPaymentService.findOne(id);
+    return this.incomingPaymentService.findOnePayment(id, user?.userId);
   }
 
-  // POST /incoming-payment — investor submits a payment (bkash/nagad/rocket/bank_transfer)
-  // with screenshotUrl proof; status starts as 'pending' until admin confirms.
-  // Cookie JWT is verified first (JwtAuthGuard → JwtStrategy); RolesGuard
-  // then requires INVESTOR. SUPER_ADMIN normally bypasses RolesGuard, so
-  // the extra role check below keeps this route investor-only.
   @Post()
   @HttpCode(HttpStatus.CREATED)
   create(
@@ -63,7 +64,7 @@ export class IncomingPaymentController {
         'Only investors can submit an incoming payment.',
       );
     }
-    return this.incomingPaymentService.create(
+    return this.incomingPaymentService.createPayment(
       createIncomingPaymentDto,
       user?.userId,
     );
@@ -71,17 +72,17 @@ export class IncomingPaymentController {
 
   // PATCH /incoming-payment/:id — only the fields provided in the request
   // will be updated.
-  @Patch(':id')
-  update(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() updateIncomingPaymentDto: UpdateIncomingPaymentDto,
-  ) {
-    return this.incomingPaymentService.update(id, updateIncomingPaymentDto);
-  }
+  // @Patch(':id')
+  // update(
+  //   @Param('id', ParseUUIDPipe) id: string,
+  //   @Body() updateIncomingPaymentDto: UpdateIncomingPaymentDto,
+  // ) {
+  //   return this.incomingPaymentService.update(id, updateIncomingPaymentDto);
+  // }
 
-  // DELETE /incoming-payment/:id
-  @Delete(':id')
-  remove(@Param('id', ParseUUIDPipe) id: string) {
-    return this.incomingPaymentService.remove(id);
-  }
+  // // DELETE /incoming-payment/:id
+  // @Delete(':id')
+  // remove(@Param('id', ParseUUIDPipe) id: string) {
+  //   return this.incomingPaymentService.remove(id);
+  // }
 }
